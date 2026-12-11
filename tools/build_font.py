@@ -1,8 +1,10 @@
 """把霞鹜文楷 Medium 裁成一个小字体，给网站和打字脚本共用。
 
 源字体：https://github.com/lxgw/LxgwWenKai/releases （LXGWWenKai-Medium.ttf，OFL 1.1）
-保留的字：GB2312 一、二级汉字（6763 个，日常用字基本都在）+ 句子库里出现的所有字
-+ ASCII + 常用中文标点。裁剪后改名为 "IAmLLM Kai"：原字体保留了「霞鹜」「LXGW」等名字，
+保留的字：句子库里出现的所有字 + ASCII + 常用中文标点，再加上
+  - 打字脚本用的 ttf：GB2312 一、二级汉字（6763 个），AI 助手可能写出不常见的字
+  - 网站用的 woff2：GB2312 一级汉字（3755 个常用字），首次打开要下载，越小越好；
+    用户改字时打了不在里面的字，浏览器会用系统字体补上裁剪后改名为 "IAmLLM Kai"：原字体保留了「霞鹜」「LXGW」等名字，
 能安装的修改版不能用原名。
 
 用法：python tools/build_font.py 路径/LXGWWenKai-Medium.ttf
@@ -27,21 +29,21 @@ FAMILY = "IAmLLM Kai"
 PS_NAME = "IAmLLMKai-Regular"
 
 
-def gb2312_hanzi() -> str:
+def gb2312_hanzi(level2: bool = True) -> str:
     chars = []
-    for hi in range(0xB0, 0xF8):
+    for hi in range(0xB0, 0xF8 if level2 else 0xD8):
         for lo in range(0xA1, 0xFF):
             with contextlib.suppress(UnicodeDecodeError):
                 chars.append(bytes([hi, lo]).decode("gb2312"))
     return "".join(chars)
 
 
-def wanted_text() -> str:
+def wanted_text(level2: bool = True) -> str:
     data = json.loads(LINES.read_text(encoding="utf-8"))
     text = json.dumps(data, ensure_ascii=False)
     ascii_ = "".join(chr(c) for c in range(0x20, 0x7F))
     punct = "，。、；：？！“”‘’（）《》〈〉【】「」『』—…·～￥％＋－×÷＝"
-    return gb2312_hanzi() + text + ascii_ + punct
+    return gb2312_hanzi(level2) + text + ascii_ + punct
 
 
 def rename(font) -> None:
@@ -66,7 +68,7 @@ def rename(font) -> None:
         top.FamilyName = FAMILY
 
 
-def main() -> None:
+def build(level2: bool, out: Path, flavor: str | None) -> None:
     font = TTFont(str(SRC))
     opts = subset.Options()
     opts.layout_features = ["kern", "palt", "vert", "locl"]
@@ -74,17 +76,18 @@ def main() -> None:
     opts.notdef_outline = True
     opts.hinting = False
     sub = subset.Subsetter(opts)
-    sub.populate(text=wanted_text())
+    sub.populate(text=wanted_text(level2))
     sub.subset(font)
     rename(font)
-    OUT_TTF.parent.mkdir(parents=True, exist_ok=True)
-    OUT_WOFF2.parent.mkdir(parents=True, exist_ok=True)
-    font.flavor = None
-    font.save(OUT_TTF)
-    font.flavor = "woff2"
-    font.save(OUT_WOFF2)
-    for p in (OUT_TTF, OUT_WOFF2):
-        print(f"{p.relative_to(ROOT)}  {p.stat().st_size / 1024 / 1024:.2f} MB")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    font.flavor = flavor
+    font.save(out)
+    print(f"{out.relative_to(ROOT)}  {out.stat().st_size / 1024 / 1024:.2f} MB")
+
+
+def main() -> None:
+    build(True, OUT_TTF, None)
+    build(False, OUT_WOFF2, "woff2")
 
 
 if __name__ == "__main__":

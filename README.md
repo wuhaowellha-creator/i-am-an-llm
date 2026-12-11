@@ -77,7 +77,7 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 
 [**开拍 API**](https://api.usehooo.com/?utm_source=i-am-an-llm&utm_medium=github&utm_campaign=readme)（api.usehooo.com）：一个 Key 调用图片、视频、配音模型，把照片做成短视频、给文案配上旁白。注册送体验额度。
 
-更多作品：[usehooo.com](https://usehooo.com/?utm_source=i-am-an-llm&utm_medium=github&utm_campaign=readme)
+自己也想用上大模型？[**usehooo.com**](https://usehooo.com/store?utm_source=i-am-an-llm&utm_medium=github&utm_campaign=readme)：ChatGPT、Claude、Gemini 等 AI 订阅现货直购。
 
 ## 本地开发
 
