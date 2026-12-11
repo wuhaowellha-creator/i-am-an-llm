@@ -1,5 +1,6 @@
 // 端到端检查：用 Chrome 调试协议驱动无头浏览器（Node 自带 WebSocket，不需要额外依赖）。
 // 用法：node web/tests/e2e.mjs <站点目录，默认 _site> <截图目录，默认 /tmp/iamllm-shots>
+//      BASE_URL=https://llm.usehooo.com/ node web/tests/e2e.mjs - /tmp/live-shots   （直接测线上）
 // 检查：上传 8 张示例照片 → 配句规则 → 换主题 → 编辑器里拖字、拖画面、换一句 → 下载 zip；
 // 全程不能有站外请求、不能有页面报错。
 import { spawn, spawnSync } from "node:child_process";
@@ -33,8 +34,11 @@ const server = createServer(async (req, res) => {
     res.end();
   }
 });
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const BASE = `http://127.0.0.1:${server.address().port}/`;
+let BASE = process.env.BASE_URL;
+if (!BASE) {
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  BASE = `http://127.0.0.1:${server.address().port}/`;
+}
 
 const port = 9300 + Math.floor(Math.random() * 500);
 const chrome = spawn(CHROME, [`--remote-debugging-port=${port}`, "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--window-size=1280,900", "about:blank"], { stdio: "ignore" });
@@ -212,7 +216,7 @@ print(names); print(sorted({jpeg_size(z.read(n)) for n in names if n.endswith('.
 } finally {
   ws.close();
   chrome.kill();
-  server.close();
+  if (server.listening) server.close();
 }
 const failed = checks.filter(([ok]) => !ok).length;
 console.log(`\n${checks.length - failed}/${checks.length} 通过，截图在 ${OUT}`);
