@@ -5,7 +5,9 @@ import { assign, nextPick, buildCaption, computeFeatures, bestBand } from "./mat
 import { makeZip } from "./zip.js";
 
 const FONT = '"IAmLLM Kai"';
-const MAX_SIDE = 2400; // 读进来的照片长边最多这么大，省内存
+const MAX_SIDE = 2400; // 成品图（原图比例时）长边最多这么大
+const PREVIEW_SIDE = 1200; // 页面上一直留在内存里的预览图长边。手机浏览器的画布内存有限，20 张大图会爆
+
 const MAX_FILES = 20;
 const UTM = "utm_source=i-am-an-llm&utm_medium=web";
 
@@ -107,18 +109,21 @@ function setStatus(msg, error = false) {
 
 // ---------- 读图、算特征 ----------
 
-function readImage(file) {
+/** 读一张照片，缩到长边不超过 maxSide。返回 { canvas, fullW, fullH }（fullW/H 是按 MAX_SIDE 缩放后的尺寸） */
+function readImage(file, maxSide) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const side = Math.max(img.naturalWidth, img.naturalHeight);
+      const kFull = Math.min(1, MAX_SIDE / side);
+      const k = Math.min(1, maxSide / side);
       const c = document.createElement("canvas");
       c.width = Math.round(img.naturalWidth * k);
       c.height = Math.round(img.naturalHeight * k);
       c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); // 浏览器会按 EXIF 方向画
       URL.revokeObjectURL(url);
-      resolve(c);
+      resolve({ canvas: c, fullW: Math.round(img.naturalWidth * kFull), fullH: Math.round(img.naturalHeight * kFull) });
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(file.name)); };
     img.src = url;
@@ -151,8 +156,8 @@ async function loadFiles(files) {
   const images = [];
   for (const f of files) {
     try {
-      const src = await readImage(f);
-      images.push({ name: f.name, src });
+      const r = await readImage(f, PREVIEW_SIDE);
+      images.push({ name: f.name, file: f, src: r.canvas, fullW: r.fullW, fullH: r.fullH });
     } catch {
       setStatus(`有一张读不出来：${f.name}（可以换成 JPG 或 PNG）`, true);
     }
@@ -205,11 +210,13 @@ const measure = (size) => {
 };
 
 /** 算出这张卡片在成品尺寸下的排版：裁剪区域、字号、行、文字块位置 */
-function computeLayout(card) {
+/** src：要画的那张图（预览图或保存时重新读的大图），裁剪比例按它算；成品尺寸和它无关 */
+function computeLayout(card, src = card.img.src) {
   const st = state.style;
-  const src = card.img.src;
   const r = cropRect(src.width, src.height, state.aspect, st, card.crop);
-  const W = r.outW, H = r.outH, short = Math.min(W, H);
+  const W = state.style.aspects[state.aspect] ? r.outW : card.img.fullW;
+  const H = state.style.aspects[state.aspect] ? r.outH : card.img.fullH;
+  const short = Math.min(W, H);
   const maxW = W * (1 - 2 * st.margin_ratio);
   const { size, lines } = layoutLines(card.text, short, maxW, st, measure, card.scale);
   const lh = size * st.line_height;
@@ -220,7 +227,7 @@ function computeLayout(card) {
   if (card.pos) { cx = card.pos.x * W; cy = card.pos.y * H; }
   else { cx = W / 2; cy = st.bands[card.band] * H; }
   ({ cx, cy } = clampBlock(cx, cy, widest, blockH, W, H, st));
-  return { r, W, H, short, size, lines, lh, blockH, widest, cx, cy };
+  return { src, r, W, H, short, size, lines, lh, blockH, widest, cx, cy };
 }
 
 /** 画到 canvas 上。canvas 的尺寸决定缩放：成品图用 W×H，预览用更小的尺寸 */
@@ -230,7 +237,7 @@ function draw(canvas, card, L = computeLayout(card)) {
   const k = canvas.width / L.W;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(card.img.src, L.r.x, L.r.y, L.r.w, L.r.h, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(L.src, L.r.x, L.r.y, L.r.w, L.r.h, 0, 0, canvas.width, canvas.height);
   ctx.setTransform(k, 0, 0, k, 0, 0);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -434,13 +441,18 @@ function drawEditor() {
 
 // ---------- 保存 ----------
 
-function renderFull(card) {
-  const L = computeLayout(card);
+/** 保存时从原文件重新读一张大图，画完就释放 */
+async function renderFull(card) {
+  const big = await readImage(card.img.file, MAX_SIDE);
+  const L = computeLayout(card, big.canvas);
   const c = document.createElement("canvas");
   c.width = L.W;
   c.height = L.H;
   draw(c, card, L);
-  return new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
+  const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
+  big.canvas.width = big.canvas.height = 0;
+  c.width = c.height = 0;
+  return blob;
 }
 
 const fileName = (i) => `${String(i + 1).padStart(2, "0")}.jpg`;
@@ -547,6 +559,6 @@ function flash(button, msg) {
 }
 
 // 给测试用：不经过界面直接取当前状态
-window.__iamllm = { state, normalize };
+window.__iamllm = { state, normalize, renderFull };
 
 init().catch((e) => setStatus(`页面没加载好：${e.message}，请刷新重试`, true));

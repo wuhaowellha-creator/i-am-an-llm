@@ -186,6 +186,17 @@ print(names); print(sorted({jpeg_size(z.read(n)) for n in names if n.endswith('.
   await shot("04-保存完成.png", false);
   await evaluate("document.querySelector('#done button[type=submit]').click()");
 
+  // 保存时从原文件重新读大图：3:4 是 1080x1440，原图比例和原照片一样大（示例照片是 1600 宽）
+  const sz34 = await evaluate("(async () => { const b = await window.__iamllm.renderFull(window.__iamllm.state.cards[1]); const m = await createImageBitmap(b); return [m.width, m.height]; })()");
+  await evaluate("document.querySelector('#aspects button[data-aspect=original]').click()");
+  await sleep(500);
+  const szOrig = await evaluate(`(async () => { const s = window.__iamllm.state; const c = s.cards.find(c => c.img.name === '01.jpg');
+    const b = await window.__iamllm.renderFull(c); const m = await createImageBitmap(b); return [m.width, m.height, c.img.src.width]; })()`);
+  check(sz34[0] === 1080 && sz34[1] === 1440, `3:4 成品是 1080x1440（${sz34}）`);
+  check(szOrig[0] === 1600 && szOrig[2] <= 1200, `原图比例的成品是原照片尺寸，页面里只留小预览图（${szOrig}）`);
+  await evaluate("document.querySelector('#aspects button[data-aspect=\"3:4\"]').click()");
+  await sleep(300);
+
   // 手机尺寸
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(500);
