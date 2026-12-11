@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我也是大模型｜给照片配上「那我也是大模型吗」</title>
+<meta name="description" content="选几张照片，自动配上「我的记忆也会储存、遗忘、召回，那我也是上下文吗」这样的句子，一键保存抖音竖图和发帖文案。不用 AI，照片不上传。">
+<meta property="og:title" content="我也是大模型｜给照片配上「那我也是大模型吗」">
+<meta property="og:description" content="选几张照片，自动配好句子，保存抖音竖图和发帖文案。不用 AI，照片不上传。">
+<meta property="og:image" content="assets/demo/01.jpg">
+<meta name="theme-color" content="#0e0f13">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/IAmLLMKai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">我也是大模型</a>
+  <nav>
+    <a class="promo-link" data-utm="header" href="https://api.usehooo.com/" target="_blank" rel="noopener">开拍 API</a>
+    <a data-utm="header" href="https://usehooo.com/" target="_blank" rel="noopener">usehooo.com</a>
+    <a href="https://github.com/wuhaowellha-creator/i-am-an-llm" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>那我也是<br>大模型吗</h1>
+    <p class="lede">选几张照片，每张自动配上一句「我的记忆也会储存、遗忘、召回，那我也是上下文吗」，保存成抖音竖图，再附一段发帖文案。</p>
+    <p class="promise"><span>不用 AI</span><span>照片不上传</span><span>免费</span></p>
+    <div class="demo" aria-label="效果示例">
+      <img src="assets/demo/01.jpg" alt="示例：雪地里的自行车，配字「我的记忆也会储存、遗忘、召回，那我也是上下文吗」" loading="eager">
+      <img src="assets/demo/03.jpg" alt="示例：傍晚的街道，配字「我的注意力也会分配、聚焦、转移，那我也是 Attention 机制吗」" loading="lazy">
+      <img src="assets/demo/06.jpg" alt="示例：晚霞下的树，配字「我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗」" loading="lazy">
+      <img src="assets/demo/08.jpg" alt="示例：金色天空，配字「可就算参数一样，我们生成的也从来不是同一句话」" loading="lazy">
+    </div>
+  </section>
+
+  <section class="setup" id="setup">
+    <div class="field">
+      <span class="label">主题</span>
+      <div class="chips" id="themes" role="radiogroup" aria-label="主题"></div>
+    </div>
+    <div class="field">
+      <span class="label">尺寸</span>
+      <div class="chips" id="aspects" role="radiogroup" aria-label="尺寸">
+        <button type="button" role="radio" data-aspect="3:4">3:4 抖音竖图</button>
+        <button type="button" role="radio" data-aspect="9:16">9:16 全屏</button>
+        <button type="button" role="radio" data-aspect="original">原图比例</button>
+      </div>
+    </div>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" multiple hidden>
+      <strong>选照片</strong>
+      <span>3～20 张，一组用同一类场景最好看（都是街道、都是海边……）</span>
+    </label>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="result" id="result" hidden>
+    <div class="result-head">
+      <h2>配好了</h2>
+      <p class="hint">点图片可以改字、拖动文字和画面。发抖音时按编号顺序上传。</p>
+      <div class="actions">
+        <button type="button" id="reshuffle">整组重新配</button>
+        <label class="toggle"><input type="checkbox" id="watermark" checked> 角标</label>
+      </div>
+    </div>
+    <ol class="cards" id="cards"></ol>
+    <div class="savebar">
+      <button type="button" class="primary" id="saveAll">保存全部</button>
+      <button type="button" id="zipAll">下载 zip</button>
+    </div>
+
+    <div class="caption">
+      <div class="caption-head">
+        <h2>发帖文案</h2>
+        <div>
+          <button type="button" id="recaption">换一版</button>
+          <button type="button" class="primary" id="copyCaption">复制</button>
+        </div>
+      </div>
+      <textarea id="captionText" rows="12" spellcheck="false" aria-label="发帖文案"></textarea>
+    </div>
+  </section>
+
+  <section class="promo" id="promo">
+    <div class="promo-card">
+      <h2>想让这组图动起来？</h2>
+      <p>开拍 API（api.usehooo.com）：一个 Key 调用图片、视频、配音模型，把照片做成短视频、给文案配上声音。注册送体验额度。</p>
+      <a class="button primary" data-utm="promo" href="https://api.usehooo.com/" target="_blank" rel="noopener">去开拍 API 看看</a>
+    </div>
+    <div class="promo-card">
+      <h2>给 AI 助手用的版本</h2>
+      <p>在 Claude Code、Codex、Cursor 里装上这个技能，把照片丢给它，它会看图配句、打字、写文案：</p>
+      <pre><code>npx skills add wuhaowellha-creator/i-am-an-llm</code></pre>
+      <a class="button" href="https://github.com/wuhaowellha-creator/i-am-an-llm" target="_blank" rel="noopener">在 GitHub 上看</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>本站不使用任何 AI：句子来自固定的句子库，按照片的明暗和留白自动匹配。照片只在你的设备上处理，不会上传。</p>
+  <p>字体：霞鹜文楷裁剪版（SIL OFL 1.1）· 示例照片：Wikimedia Commons CC0 · 代码：MIT ·
+    <a data-utm="footer" href="https://api.usehooo.com/" target="_blank" rel="noopener">开拍 API</a> ·
+    <a data-utm="footer" href="https://usehooo.com/" target="_blank" rel="noopener">usehooo.com</a></p>
+</footer>
+
+<dialog id="editor" aria-label="编辑这张图">
+  <form method="dialog" class="editor">
+    <div class="editor-canvas"><canvas id="editCanvas"></canvas></div>
+    <div class="editor-side">
+      <p class="hint">拖动文字可以移动；拖动画面可以调整裁剪位置。</p>
+      <textarea id="editText" rows="3" spellcheck="false" aria-label="这张图的句子"></textarea>
+      <div class="row">
+        <button type="button" id="editNext">换一句</button>
+        <button type="button" id="editSmaller" aria-label="字小一点">A−</button>
+        <button type="button" id="editBigger" aria-label="字大一点">A+</button>
+      </div>
+      <div class="row chips" id="editPos">
+        <button type="button" data-pos="top">上</button>
+        <button type="button" data-pos="center">中</button>
+        <button type="button" data-pos="bottom">下</button>
+        <button type="button" data-pos="auto">自动</button>
+      </div>
+      <div class="row">
+        <button type="button" id="editSave">保存这张</button>
+        <button type="submit" class="primary">完成</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="done" aria-label="保存完成">
+  <form method="dialog" class="done">
+    <h2 id="doneTitle">保存好了</h2>
+    <p>发抖音时按编号顺序上传，文案已经复制，粘贴就行。</p>
+    <div class="promo-mini">
+      <p>想把这组图做成视频、配上旁白？</p>
+      <a class="button primary" data-utm="download" href="https://api.usehooo.com/" target="_blank" rel="noopener">试试开拍 API</a>
+    </div>
+    <button type="submit">好的</button>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

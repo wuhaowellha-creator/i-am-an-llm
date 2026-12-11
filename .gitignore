@@ -1,0 +1,13 @@
+docs/
+progress.md
+.env
+.env.*
+*.pem
+id_*
+__pycache__/
+node_modules/
+out/
+.venv/
+_site/
+examples/output/*.png
+CLAUDE.md

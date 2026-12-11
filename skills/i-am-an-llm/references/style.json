@@ -1,0 +1,41 @@
+{
+ "note": "网站和 overlay_text.py 共用这一份排版参数，改这里两边一起变",
+ "font_family": "IAmLLM Kai",
+ "font_ratio": 0.072,
+ "min_font_ratio": 0.05,
+ "margin_ratio": 0.07,
+ "line_height": 1.32,
+ "stroke_ratio": 0.14,
+ "fill": "#ffffff",
+ "stroke": "#000000",
+ "aspects": {
+  "3:4": [
+   1080,
+   1440
+  ],
+  "9:16": [
+   1080,
+   1920
+  ],
+  "original": null
+ },
+ "default_aspect": "3:4",
+ "safe": {
+  "top": 0.12,
+  "bottom": 0.2,
+  "note": "抖音界面会挡住顶部约 12%、底部约 20%，字不放进去"
+ },
+ "bands": {
+  "top": 0.27,
+  "center": 0.5,
+  "bottom": 0.7
+ },
+ "center_bias": 0.9,
+ "watermark": {
+  "text": "api.usehooo.com",
+  "ratio": 0.024,
+  "opacity": 0.8
+ },
+ "max_lines": 3,
+ "strip_trailing": "。．."
+}

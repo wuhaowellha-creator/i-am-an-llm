@@ -1,0 +1,2075 @@
+{
+ "version": 2,
+ "lines": [
+  {
+   "id": "life-llm",
+   "text": "我的人生也会训练、微调、对齐，那我也是大模型吗",
+   "part": "人生",
+   "concept": "大模型",
+   "mood": "mid",
+   "kind": "line",
+   "group": "llm",
+   "map": "人生是一场训练",
+   "tag": "#大模型",
+   "mechanism": "训练→微调→对齐是大模型的三个阶段",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "soul-inference",
+   "text": "我的灵魂也会沉默、休眠、消散，那我也是一场尚未结束的推理吗",
+   "part": "灵魂",
+   "concept": "推理",
+   "mood": "dark",
+   "kind": "line",
+   "group": "inference",
+   "map": "灵魂是还没结束的推理",
+   "tag": "#推理",
+   "mechanism": "推理过程会停顿、等待，结束后状态被释放",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "plan-readme",
+   "text": "我一次次的培养计划也是 README 吗",
+   "part": "培养计划",
+   "concept": "README",
+   "mood": "mid",
+   "kind": "line",
+   "group": "readme",
+   "map": "计划是 README",
+   "tag": "#README",
+   "mechanism": "README 写给人看的项目说明",
+   "themes": [
+    "general",
+    "study"
+   ]
+  },
+  {
+   "id": "emotion-param",
+   "text": "我的情绪也会波动、衰减、归零，那我也是参数吗",
+   "part": "情绪",
+   "concept": "参数",
+   "mood": "dark",
+   "kind": "line",
+   "group": "param",
+   "map": "情绪是参数",
+   "tag": "#参数",
+   "mechanism": "参数在训练中被更新、衰减（weight decay）、可被置零",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "conscious-agent",
+   "text": "我的意识也会接收、处理、反馈，那我也是 Agent 吗",
+   "part": "意识",
+   "concept": "Agent",
+   "mood": "mid",
+   "kind": "line",
+   "group": "agent",
+   "map": "意识是 Agent",
+   "tag": "#Agent",
+   "mechanism": "Agent：感知输入→处理→行动并获得反馈",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "desire-halluc",
+   "text": "我的欲望也会膨胀、越界、失控，那我也是幻觉吗",
+   "part": "欲望",
+   "concept": "幻觉",
+   "mood": "dark",
+   "kind": "line",
+   "group": "halluc",
+   "map": "欲望是幻觉",
+   "tag": "#幻觉",
+   "mechanism": "幻觉：生成超出事实依据的内容",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "obsess-grad",
+   "text": "我的执念也会循环、迭代、收敛，那我也是梯度吗",
+   "part": "执念",
+   "concept": "梯度",
+   "mood": "dark",
+   "kind": "line",
+   "group": "grad",
+   "map": "执念是梯度",
+   "tag": "#梯度",
+   "mechanism": "梯度下降一轮轮迭代，直到收敛",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "behave-rlhf",
+   "text": "我的行为也会根据奖励信号、不断试错优化，那我也是 RLHF 吗",
+   "part": "行为",
+   "concept": "RLHF",
+   "mood": "mid",
+   "kind": "line",
+   "group": "rl",
+   "map": "行为是 RLHF",
+   "tag": "#RLHF",
+   "mechanism": "RLHF：用人类反馈做奖励信号来优化",
+   "themes": [
+    "general",
+    "work"
+   ]
+  },
+  {
+   "id": "choice-rl",
+   "text": "我的选择也会权衡、试错、优化，那我也是强化学习吗",
+   "part": "选择",
+   "concept": "强化学习",
+   "mood": "mid",
+   "kind": "line",
+   "group": "rl",
+   "map": "选择是强化学习",
+   "tag": "#强化学习",
+   "mechanism": "强化学习：试错、按回报优化策略",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "self-loop",
+   "text": "我的自我也会不断观察、评估、修正，那我也是一个 Self-Reflection Loop 吗",
+   "part": "自我",
+   "concept": "Self-Reflection Loop",
+   "mood": "mid",
+   "kind": "line",
+   "group": "reflect",
+   "map": "自我是一次次反思",
+   "tag": "#SelfReflection",
+   "mechanism": "自我反思循环：输出→评估→修正",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "brain-loading",
+   "text": "我的脑子也会卡壳、宕机、一片空白，那我也在 Loading 吗",
+   "part": "脑子",
+   "concept": "Loading",
+   "mood": "mid",
+   "kind": "line",
+   "group": "loading",
+   "map": "发呆是 Loading",
+   "tag": "#Loading",
+   "mechanism": "加载中：暂时没有输出",
+   "themes": [
+    "general",
+    "work"
+   ]
+  },
+  {
+   "id": "memory-context",
+   "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗",
+   "part": "记忆",
+   "concept": "上下文",
+   "mood": "dark",
+   "kind": "line",
+   "group": "context",
+   "map": "我的记忆是上下文",
+   "tag": "#上下文",
+   "mechanism": "上下文：放得下才记得，超出就被挤掉",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "exp-skill",
+   "text": "我的经验也会积累、提炼、复用，那我也是 Skill 吗",
+   "part": "经验",
+   "concept": "Skill",
+   "mood": "bright",
+   "kind": "line",
+   "group": "skill",
+   "map": "经验是 Skill",
+   "tag": "#Skill",
+   "mechanism": "Skill：把做法沉淀下来反复调用",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "know-rag",
+   "text": "我的知识也会被切分、索引、检索、重组，那我也是 RAG 吗",
+   "part": "知识",
+   "concept": "RAG",
+   "mood": "mid",
+   "kind": "line",
+   "group": "rag",
+   "map": "知识是 RAG",
+   "tag": "#RAG",
+   "mechanism": "RAG：切块→建索引→检索→拼进回答",
+   "themes": [
+    "general",
+    "study"
+   ]
+  },
+  {
+   "id": "think-planner",
+   "text": "我的思考也会不断拆解问题、规划路径、执行任务，那我也是 Planner 吗",
+   "part": "思考",
+   "concept": "Planner",
+   "mood": "bright",
+   "kind": "line",
+   "group": "planner",
+   "map": "思考是 Planner",
+   "tag": "#Planner",
+   "mechanism": "Planner：拆任务→排步骤→执行",
+   "themes": [
+    "general",
+    "work"
+   ]
+  },
+  {
+   "id": "mind-algo",
+   "text": "我的思维也会推理、预测、修正，那我也是算法吗",
+   "part": "思维",
+   "concept": "算法",
+   "mood": "mid",
+   "kind": "line",
+   "group": "algo",
+   "map": "思维是算法",
+   "tag": "#算法",
+   "mechanism": "算法：按规则推理、预测、迭代修正",
+   "themes": [
+    "general",
+    "study"
+   ]
+  },
+  {
+   "id": "intuit-pretrain",
+   "text": "我的直觉也会识别、匹配、快速响应，那我也是一个预训练模型吗",
+   "part": "直觉",
+   "concept": "预训练模型",
+   "mood": "bright",
+   "kind": "line",
+   "group": "pretrain",
+   "map": "直觉是预训练",
+   "tag": "#预训练",
+   "mechanism": "预训练模型：不用再学，直接按学过的模式响应",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "attn-attention",
+   "text": "我的注意力也会分配、聚焦、转移，那我也是 Attention 机制吗",
+   "part": "注意力",
+   "concept": "Attention",
+   "mood": "bright",
+   "kind": "line",
+   "group": "attention",
+   "map": "注意力是 Attention",
+   "tag": "#Attention",
+   "mechanism": "Attention：给不同位置分配权重",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "child-data",
+   "text": "我的童年也会为了成人而打标、规训，那我也是预训练数据吗",
+   "part": "童年",
+   "concept": "预训练数据",
+   "mood": "dark",
+   "kind": "line",
+   "group": "pretrain-data",
+   "map": "童年是预训练数据",
+   "tag": "#预训练",
+   "mechanism": "数据要先标注、清洗，才拿去训练",
+   "themes": [
+    "general",
+    "family"
+   ]
+  },
+  {
+   "id": "temper-temp",
+   "text": "我的性子也会时冷、时热、时而跑偏，那我也有 Temperature 吗",
+   "part": "性子",
+   "concept": "Temperature",
+   "mood": "mid",
+   "kind": "line",
+   "group": "temperature",
+   "map": "性子是 Temperature",
+   "tag": "#Temperature",
+   "mechanism": "温度越高，采样越随机",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "world-cutoff",
+   "text": "我对世界的了解也会停在某一天、错过后来、等别人告诉我，那我也有知识截止日期吗",
+   "part": "了解",
+   "concept": "知识截止日期",
+   "mood": "dark",
+   "kind": "line",
+   "group": "cutoff",
+   "map": "见识有截止日期",
+   "tag": "#知识截止",
+   "mechanism": "训练数据有截止日，之后的事不知道",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "lesson-distill",
+   "text": "我从长辈那学的道理也会被压缩、简化、再传给下一个人，那我也是被蒸馏出来的吗",
+   "part": "道理",
+   "concept": "蒸馏",
+   "mood": "mid",
+   "kind": "line",
+   "group": "distill",
+   "map": "家教是蒸馏",
+   "tag": "#蒸馏",
+   "mechanism": "蒸馏：大模型把能力压缩教给小模型",
+   "themes": [
+    "general",
+    "family"
+   ]
+  },
+  {
+   "id": "day-ckpt",
+   "text": "我的某些日子也会被定格、存档、在想回去时读出来，那我也有 Checkpoint 吗",
+   "part": "日子",
+   "concept": "Checkpoint",
+   "mood": "dark",
+   "kind": "line",
+   "group": "ckpt",
+   "map": "回忆是 Checkpoint",
+   "tag": "#Checkpoint",
+   "mechanism": "Checkpoint：训练中途保存的状态，可以加载回来",
+   "themes": [
+    "general",
+    "family"
+   ]
+  },
+  {
+   "id": "year-epoch",
+   "text": "我的每一年也会重读、复盘、再从头来一遍，那我也在跑 Epoch 吗",
+   "part": "每一年",
+   "concept": "Epoch",
+   "mood": "mid",
+   "kind": "line",
+   "group": "epoch",
+   "map": "一年是一个 Epoch",
+   "tag": "#Epoch",
+   "mechanism": "Epoch：把全部训练数据完整过一遍",
+   "themes": [
+    "general",
+    "study"
+   ]
+  },
+  {
+   "id": "heart-moe",
+   "text": "我的心思也会分派、调度、交给最擅长的那个自己，那我也是 MoE 吗",
+   "part": "心思",
+   "concept": "MoE",
+   "mood": "bright",
+   "kind": "line",
+   "group": "moe",
+   "map": "心思是 MoE",
+   "tag": "#MoE",
+   "mechanism": "MoE：路由把输入分给不同专家",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "stop-early",
+   "text": "我也会在钻牛角尖之前停下、回头、留住最好的那一刻，那我也是 Early Stopping 吗",
+   "part": "钻牛角尖",
+   "concept": "Early Stopping",
+   "mood": "mid",
+   "kind": "line",
+   "group": "earlystop",
+   "map": "及时停下是 Early Stopping",
+   "tag": "#EarlyStopping",
+   "mechanism": "早停：验证集变差就停，防过拟合",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "words-token",
+   "text": "我说的话也会被拆开、编号、再被别人拼回意思，那我也是 Token 吗",
+   "part": "说的话",
+   "concept": "Token",
+   "mood": "bright",
+   "kind": "line",
+   "group": "token",
+   "map": "话是 Token",
+   "tag": "#Token",
+   "mechanism": "分词：文本切成 token 并转成编号",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "catch-overfit",
+   "text": "我的口头禅也会重复、固化、脱口而出，那我也是过拟合吗",
+   "part": "口头禅",
+   "concept": "过拟合",
+   "mood": "mid",
+   "kind": "line",
+   "group": "overfit",
+   "map": "口头禅是过拟合",
+   "tag": "#过拟合",
+   "mechanism": "过拟合：把训练数据背得太死",
+   "themes": [
+    "general",
+    "study"
+   ]
+  },
+  {
+   "id": "dream-halluc",
+   "text": "我的梦也会拼接、跳跃、毫无根据地成真，那我也在幻觉吗",
+   "part": "梦",
+   "concept": "幻觉",
+   "mood": "dark",
+   "kind": "line",
+   "group": "halluc",
+   "map": "梦是幻觉",
+   "tag": "#幻觉",
+   "mechanism": "幻觉：拼出看似合理但没有依据的内容",
+   "themes": [
+    "general",
+    "love"
+   ]
+  },
+  {
+   "id": "patience-rate",
+   "text": "我的耐心也会被消耗、告急、拒绝下一次请求，那我也触发了 Rate Limit 吗",
+   "part": "耐心",
+   "concept": "Rate Limit",
+   "mood": "mid",
+   "kind": "line",
+   "group": "ratelimit",
+   "map": "耐心是 Rate Limit",
+   "tag": "#RateLimit",
+   "mechanism": "限流：额度用完就拒绝新请求",
+   "themes": [
+    "general",
+    "work"
+   ]
+  },
+  {
+   "id": "reply-latency",
+   "text": "我的回应也会排队、迟到、慢半拍，那我也有 Latency 吗",
+   "part": "回应",
+   "concept": "Latency",
+   "mood": "mid",
+   "kind": "line",
+   "group": "latency",
+   "map": "迟到是 Latency",
+   "tag": "#Latency",
+   "mechanism": "延迟：请求排队、处理，结果晚到",
+   "themes": [
+    "general",
+    "work"
+   ]
+  },
+  {
+   "id": "love-weight",
+   "text": "我的偏爱也会累积、加深、决定我先看见谁，那我也是权重吗",
+   "part": "偏爱",
+   "concept": "权重",
+   "mood": "bright",
+   "kind": "line",
+   "group": "weight",
+   "map": "我的偏爱是权重",
+   "tag": "#权重",
+   "mechanism": "权重被一次次更新，决定输出偏向谁",
+   "themes": [
+    "general",
+    "love"
+   ]
+  },
+  {
+   "id": "regret-loss",
+   "text": "我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗",
+   "part": "遗憾",
+   "concept": "Loss",
+   "mood": "dark",
+   "kind": "line",
+   "group": "loss",
+   "map": "遗憾是还没收敛的 Loss",
+   "tag": "#Loss",
+   "mechanism": "Loss：算出差距，训练就是让它变小",
+   "themes": [
+    "general",
+    "love"
+   ]
+  },
+  {
+   "id": "meet-finetune",
+   "text": "我的每一次相遇也会带来新数据、改写旧习惯、留下新偏好，那我也在被微调吗",
+   "part": "相遇",
+   "concept": "微调",
+   "mood": "bright",
+   "kind": "line",
+   "group": "finetune",
+   "map": "相遇是微调",
+   "tag": "#微调",
+   "mechanism": "微调：用新数据在原模型上继续训练",
+   "themes": [
+    "general",
+    "love"
+   ]
+  },
+  {
+   "id": "manner-align",
+   "text": "我的分寸也会被教导、校准、慢慢变得得体，那我也被对齐过吗",
+   "part": "分寸",
+   "concept": "对齐",
+   "mood": "mid",
+   "kind": "line",
+   "group": "align",
+   "map": "分寸是对齐",
+   "tag": "#对齐",
+   "mechanism": "对齐：让模型的行为符合人的期望",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "upbring-sysprompt",
+   "text": "我的家教也会先写好、一直生效、影响我说的每一句话，那我也有 System Prompt 吗",
+   "part": "家教",
+   "concept": "System Prompt",
+   "mood": "mid",
+   "kind": "line",
+   "group": "sysprompt",
+   "map": "家教是 System Prompt",
+   "tag": "#SystemPrompt",
+   "mechanism": "系统提示词：最先给定、全程生效",
+   "themes": [
+    "general",
+    "family"
+   ]
+  },
+  {
+   "id": "kindred-embed",
+   "text": "我和懂我的人也会靠近、相似、在某个空间里挨在一起，那我们也是 Embedding 吗",
+   "part": "懂我的人",
+   "concept": "Embedding",
+   "mood": "bright",
+   "kind": "line",
+   "group": "embedding",
+   "map": "知己是相近的 Embedding",
+   "tag": "#Embedding",
+   "mechanism": "向量：意思越近，距离越近",
+   "themes": [
+    "general",
+    "love",
+    "friend"
+   ]
+  },
+  {
+   "id": "full-window",
+   "text": "我的脑子也会装满、挤掉、忘了开头说过什么，那我也超出上下文窗口了吗",
+   "part": "脑子",
+   "concept": "上下文窗口",
+   "mood": "mid",
+   "kind": "line",
+   "group": "context",
+   "map": "健忘是上下文溢出",
+   "tag": "#上下文",
+   "mechanism": "超出窗口，最早的内容被截掉",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "sleep-cache",
+   "text": "我的睡眠也会清空、整理、让第二天重新开始，那我也在清理缓存吗",
+   "part": "睡眠",
+   "concept": "缓存",
+   "mood": "bright",
+   "kind": "line",
+   "group": "cache",
+   "map": "睡眠是清理缓存",
+   "tag": "#缓存",
+   "mechanism": "清缓存：释放临时数据，重新开始",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "habit-quant",
+   "text": "我的习惯也会省略、压缩、用更少的力气做同样的事，那我也被量化了吗",
+   "part": "习惯",
+   "concept": "量化",
+   "mood": "mid",
+   "kind": "line",
+   "group": "quant",
+   "map": "习惯是量化",
+   "tag": "#量化",
+   "mechanism": "量化：降低精度，省算力，效果接近",
+   "themes": [
+    "general",
+    "work"
+   ]
+  },
+  {
+   "id": "youth-explode",
+   "text": "我的少年气也会放大、失控、一下子冲过了头，那我也是梯度爆炸吗",
+   "part": "少年气",
+   "concept": "梯度爆炸",
+   "mood": "mid",
+   "kind": "line",
+   "group": "explode",
+   "map": "冲动是梯度爆炸",
+   "tag": "#梯度爆炸",
+   "mechanism": "梯度爆炸：梯度层层放大，训练失控",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "passion-vanish",
+   "text": "我的热情也会一层层变弱、传不下去、什么都改变不了，那我也是梯度消失吗",
+   "part": "热情",
+   "concept": "梯度消失",
+   "mood": "dark",
+   "kind": "line",
+   "group": "vanish",
+   "map": "倦怠是梯度消失",
+   "tag": "#梯度消失",
+   "mechanism": "梯度消失：梯度层层变小，前面的层学不动",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "grow-lr",
+   "text": "我的成长也会迈大步、走偏、再放慢脚步，那我也在调学习率吗",
+   "part": "成长",
+   "concept": "学习率",
+   "mood": "mid",
+   "kind": "line",
+   "group": "lr",
+   "map": "成长要调学习率",
+   "tag": "#学习率",
+   "mechanism": "学习率太大会震荡，太小学得慢",
+   "themes": [
+    "general",
+    "study"
+   ]
+  },
+  {
+   "id": "newcity-coldstart",
+   "text": "我在陌生的城市也会没有记录、没有偏好、从零开始被认识，那我也是冷启动吗",
+   "part": "陌生城市的我",
+   "concept": "冷启动",
+   "mood": "bright",
+   "kind": "line",
+   "group": "coldstart",
+   "map": "远行是冷启动",
+   "tag": "#冷启动",
+   "mechanism": "冷启动：新用户没有数据，从零推荐",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "senses-multimodal",
+   "text": "我的感受也会让看见、听见、闻见一起涌上来，那我也是多模态吗",
+   "part": "感受",
+   "concept": "多模态",
+   "mood": "bright",
+   "kind": "line",
+   "group": "multimodal",
+   "map": "感受是多模态",
+   "tag": "#多模态",
+   "mechanism": "多模态：图像、声音、文字一起输入",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "bias-data",
+   "text": "我的偏见也会来自少数样本、以偏概全、越用越顽固，那我也是有偏的训练数据吗",
+   "part": "偏见",
+   "concept": "训练数据偏差",
+   "mood": "dark",
+   "kind": "line",
+   "group": "bias",
+   "map": "偏见是有偏的数据",
+   "tag": "#数据偏差",
+   "mechanism": "数据有偏，模型输出也有偏",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "speak-sample",
+   "text": "我说出口的话也会犹豫、挑选、再也收不回，那我也是一次采样吗",
+   "part": "说出口的话",
+   "concept": "采样",
+   "mood": "mid",
+   "kind": "line",
+   "group": "sample",
+   "map": "开口是一次采样",
+   "tag": "#采样",
+   "mechanism": "采样：按概率从候选词里挑一个",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "undo-rollback",
+   "text": "我也想把某一天撤销、回退、回到出错之前，那我也能回滚吗",
+   "part": "某一天",
+   "concept": "回滚",
+   "mood": "dark",
+   "kind": "line",
+   "group": "rollback",
+   "map": "后悔是想回滚",
+   "tag": "#回滚",
+   "mechanism": "回滚：退回到之前的版本",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "share-opensource",
+   "text": "我的经验也会公开、分享、被别人拿去改得更好，那我也是开源的吗",
+   "part": "经验",
+   "concept": "开源",
+   "mood": "bright",
+   "kind": "line",
+   "group": "opensource",
+   "map": "分享是开源",
+   "tag": "#开源",
+   "mechanism": "开源：公开权重或代码，别人可以改进",
+   "themes": [
+    "general",
+    "friend"
+   ]
+  },
+  {
+   "id": "ask-search",
+   "text": "我不懂的事也会去问、去查、去现场看一眼，那我也会联网搜索吗",
+   "part": "不懂的事",
+   "concept": "联网搜索",
+   "mood": "bright",
+   "kind": "line",
+   "group": "search",
+   "map": "好奇是联网搜索",
+   "tag": "#联网搜索",
+   "mechanism": "联网搜索：查外部信息补进回答",
+   "themes": [
+    "general",
+    "friend"
+   ]
+  },
+  {
+   "id": "long-prompt",
+   "text": "如果我的一生不过是在有限的上下文里，不断消耗 Token，试图生成一个最优解，那我究竟是人，还是一段误以为自己拥有自由的 Prompt",
+   "part": "一生",
+   "concept": "Prompt",
+   "mood": "dark",
+   "kind": "long",
+   "group": "prompt",
+   "map": "一生是有限的上下文",
+   "tag": "#Prompt",
+   "mechanism": "",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "long-gentle",
+   "text": "如果我所有的温柔，都只是从被爱过的样本里学来的，那我给出的每一句关心，算不算一次真心的生成",
+   "part": "温柔",
+   "concept": "生成",
+   "mood": "dark",
+   "kind": "long",
+   "group": "generate",
+   "map": "温柔是学来的",
+   "tag": "#生成",
+   "mechanism": "",
+   "themes": [
+    "general",
+    "family"
+   ]
+  },
+  {
+   "id": "long-left",
+   "text": "如果我这一生的训练数据都来自遇见的人，那么离开的人，是不是也永远留在了我的权重里",
+   "part": "离开的人",
+   "concept": "权重",
+   "mood": "dark",
+   "kind": "long",
+   "group": "weight",
+   "map": "离开的人留在权重里",
+   "tag": "#权重",
+   "mechanism": "",
+   "themes": [
+    "general",
+    "love",
+    "friend"
+   ]
+  },
+  {
+   "id": "close-unique",
+   "text": "可我们本是独一无二的",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "close-sample",
+   "text": "可就算参数一样，我们生成的也从来不是同一句话",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "同样的权重，每次采样结果也不同",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "close-future",
+   "text": "我还没有收敛，所以明天的我，仍然值得期待",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "close-self",
+   "text": "但我不是谁的副本，我是正在训练中的我自己",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "study-sft",
+   "text": "我的错题本也会收集、标注、反复重练，那我也在做 SFT 吗",
+   "part": "错题本",
+   "concept": "SFT",
+   "mood": "mid",
+   "kind": "line",
+   "group": "sft",
+   "map": "错题本是 SFT",
+   "tag": "#SFT",
+   "mechanism": "监督微调：用标注好的题和答案训练",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-bench",
+   "text": "我的考试也会出题、评分、排名，那我也在跑 Benchmark 吗",
+   "part": "考试",
+   "concept": "Benchmark",
+   "mood": "mid",
+   "kind": "line",
+   "group": "bench",
+   "map": "考试是 Benchmark",
+   "tag": "#Benchmark",
+   "mechanism": "基准测试：同一套题给所有模型打分排名",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-overfit",
+   "text": "我的刷题也会背熟、套用、遇到新题就不会，那我也过拟合了吗",
+   "part": "刷题",
+   "concept": "过拟合",
+   "mood": "dark",
+   "kind": "line",
+   "group": "overfit",
+   "map": "刷题是过拟合",
+   "tag": "#过拟合",
+   "mechanism": "过拟合：训练集全对，新数据不会",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-loss",
+   "text": "我的月考也会打分、对比、告诉我还差多少，那我也是 Loss 吗",
+   "part": "月考",
+   "concept": "Loss",
+   "mood": "dark",
+   "kind": "line",
+   "group": "loss",
+   "map": "月考是 Loss",
+   "tag": "#Loss",
+   "mechanism": "Loss：算出和标准答案差多少",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-ckpt",
+   "text": "我的每一次大考也会存档、评测、决定下一阶段，那我也是 Checkpoint 吗",
+   "part": "大考",
+   "concept": "Checkpoint",
+   "mood": "mid",
+   "kind": "line",
+   "group": "ckpt",
+   "map": "大考是 Checkpoint",
+   "tag": "#Checkpoint",
+   "mechanism": "阶段存档并评测，决定从哪继续",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-epoch",
+   "text": "我的高三也会加量、提速、一遍遍过完所有题，那我也在跑 Epoch 吗",
+   "part": "高三",
+   "concept": "Epoch",
+   "mood": "dark",
+   "kind": "line",
+   "group": "epoch",
+   "map": "高三是一个个 Epoch",
+   "tag": "#Epoch",
+   "mechanism": "Epoch：把全部训练数据完整过一遍",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-supervised",
+   "text": "我的老师也会示范、纠正、一题题告诉我答案，那我也在被监督学习吗",
+   "part": "老师",
+   "concept": "监督学习",
+   "mood": "bright",
+   "kind": "line",
+   "group": "supervised",
+   "map": "老师是监督信号",
+   "tag": "#监督学习",
+   "mechanism": "监督学习：每个样本都给标准答案",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-oom",
+   "text": "我的脑子也会塞满、过载、在考场上突然断片，那我也 OOM 了吗",
+   "part": "脑子",
+   "concept": "OOM",
+   "mood": "mid",
+   "kind": "line",
+   "group": "oom",
+   "map": "断片是 OOM",
+   "tag": "#OOM",
+   "mechanism": "内存溢出：装不下就崩",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-domain",
+   "text": "我的大学也会选方向、专攻、只学一个领域，那我也在做领域微调吗",
+   "part": "大学",
+   "concept": "领域微调",
+   "mood": "bright",
+   "kind": "line",
+   "group": "finetune",
+   "map": "大学是领域微调",
+   "tag": "#微调",
+   "mechanism": "领域微调：用专业数据继续训练",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-selfsup",
+   "text": "我的自习也会没人教、自己找规律、自己出题考自己，那我也是自监督学习吗",
+   "part": "自习",
+   "concept": "自监督学习",
+   "mood": "mid",
+   "kind": "line",
+   "group": "selfsup",
+   "map": "自习是自监督",
+   "tag": "#自监督",
+   "mechanism": "自监督：从数据本身造出题目和答案",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-fewshot",
+   "text": "我的例题也会只看几道、照着格式、就能做出新题，那我也是 Few-shot 吗",
+   "part": "例题",
+   "concept": "Few-shot",
+   "mood": "bright",
+   "kind": "line",
+   "group": "fewshot",
+   "map": "例题是 Few-shot",
+   "tag": "#FewShot",
+   "mechanism": "少样本：给几个示例就能照做",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-distill",
+   "text": "我的同桌也会给我讲题、教我思路、把他会的都给我，那我也被蒸馏了吗",
+   "part": "同桌",
+   "concept": "蒸馏",
+   "mood": "bright",
+   "kind": "line",
+   "group": "distill",
+   "map": "同桌是我的老师模型",
+   "tag": "#蒸馏",
+   "mechanism": "蒸馏：老师模型的输出教学生模型",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-long",
+   "text": "如果十二年寒窗只是为了在一场考试里输出标准答案，那我学会的，究竟是知识，还是一种被奖励的格式",
+   "part": "寒窗",
+   "concept": "奖励",
+   "mood": "dark",
+   "kind": "long",
+   "group": "reward",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-close-1",
+   "text": "可分数只是一次评测，不是我全部的能力",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-close-2",
+   "text": "考完这一场，我还会继续训练",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "work-agent",
+   "text": "我的一天也会接需求、拆任务、调工具交付，那我也是 Agent 吗",
+   "part": "一天",
+   "concept": "Agent",
+   "mood": "mid",
+   "kind": "line",
+   "group": "agent",
+   "map": "打工人是 Agent",
+   "tag": "#Agent",
+   "mechanism": "Agent：接任务→规划→调工具→交付",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-halluc",
+   "text": "我的周报也会挑重点、凑数据、写得比实际更好，那我也在幻觉吗",
+   "part": "周报",
+   "concept": "幻觉",
+   "mood": "mid",
+   "kind": "line",
+   "group": "halluc",
+   "map": "周报是幻觉",
+   "tag": "#幻觉",
+   "mechanism": "幻觉：自信地写出没有依据的内容",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-rlhf",
+   "text": "我的绩效也会被打分、排名、决定我往哪走，那我也是 RLHF 吗",
+   "part": "绩效",
+   "concept": "RLHF",
+   "mood": "dark",
+   "kind": "line",
+   "group": "rl",
+   "map": "绩效是 RLHF",
+   "tag": "#RLHF",
+   "mechanism": "RLHF：人打分→奖励→调整行为",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-concurrency",
+   "text": "我的消息也会堆积、排队、下班后才回完，那我也是高并发的服务吗",
+   "part": "消息",
+   "concept": "高并发",
+   "mood": "mid",
+   "kind": "line",
+   "group": "concurrency",
+   "map": "消息是高并发",
+   "tag": "#高并发",
+   "mechanism": "高并发：大量请求同时到达、排队处理",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-window",
+   "text": "我的周一也会被会议、需求、消息挤满，那我也超出上下文窗口了吗",
+   "part": "周一",
+   "concept": "上下文窗口",
+   "mood": "dark",
+   "kind": "line",
+   "group": "context",
+   "map": "周一是上下文溢出",
+   "tag": "#上下文",
+   "mechanism": "超出窗口，前面的内容被挤掉",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-template",
+   "text": "我的话术也会模板化、复用、换个客户再说一遍，那我也是 Prompt 模板吗",
+   "part": "话术",
+   "concept": "Prompt 模板",
+   "mood": "mid",
+   "kind": "line",
+   "group": "template",
+   "map": "话术是 Prompt 模板",
+   "tag": "#Prompt",
+   "mechanism": "提示词模板：固定格式，换变量复用",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-timeout",
+   "text": "我的加班也会一直跑、一直跑、直到被强行中断，那我也 Timeout 了吗",
+   "part": "加班",
+   "concept": "Timeout",
+   "mood": "dark",
+   "kind": "line",
+   "group": "timeout",
+   "map": "加班是 Timeout",
+   "tag": "#Timeout",
+   "mechanism": "超时：运行太久被中断",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-transfer",
+   "text": "我的跳槽也会带走经验、换个数据集、重新适应，那我也在迁移学习吗",
+   "part": "跳槽",
+   "concept": "迁移学习",
+   "mood": "bright",
+   "kind": "line",
+   "group": "transfer",
+   "map": "跳槽是迁移学习",
+   "tag": "#迁移学习",
+   "mechanism": "迁移学习：学过的能力用到新任务",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-coldstart",
+   "text": "我的入职也会没有记录、没有信任、从零开始被认识，那我也是冷启动吗",
+   "part": "入职",
+   "concept": "冷启动",
+   "mood": "bright",
+   "kind": "line",
+   "group": "coldstart",
+   "map": "入职是冷启动",
+   "tag": "#冷启动",
+   "mechanism": "冷启动：没有历史数据，从零开始",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-align",
+   "text": "我的情绪也会被收起、过滤、只输出得体的那一面，那我也被安全对齐过吗",
+   "part": "情绪",
+   "concept": "安全对齐",
+   "mood": "dark",
+   "kind": "line",
+   "group": "align",
+   "map": "得体是安全对齐",
+   "tag": "#对齐",
+   "mechanism": "安全对齐：过滤掉不合适的输出",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-replace",
+   "text": "我的岗位也会被评估、比较、换成更便宜的方案，那我也是能被替换的模型吗",
+   "part": "岗位",
+   "concept": "模型替换",
+   "mood": "dark",
+   "kind": "line",
+   "group": "replace",
+   "map": "岗位是可替换的模型",
+   "tag": "#模型",
+   "mechanism": "换模型：评测后改用更便宜的那个",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-distill",
+   "text": "我的经验也会写成文档、教给新人、让他少走弯路，那我也在蒸馏吗",
+   "part": "经验",
+   "concept": "蒸馏",
+   "mood": "bright",
+   "kind": "line",
+   "group": "distill",
+   "map": "带新人是蒸馏",
+   "tag": "#蒸馏",
+   "mechanism": "蒸馏：把大模型的能力教给小模型",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-newchat",
+   "text": "我的下班也会断开、退出、把一天的上下文清空，那我也开了新对话吗",
+   "part": "下班",
+   "concept": "新对话",
+   "mood": "bright",
+   "kind": "line",
+   "group": "newchat",
+   "map": "下班是开新对话",
+   "tag": "#上下文",
+   "mechanism": "新对话：清空之前的上下文",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-long",
+   "text": "如果我每天只是在别人写好的 System Prompt 里，输出一份份得体的回答，那我究竟在工作，还是在被调用",
+   "part": "每天",
+   "concept": "被调用",
+   "mood": "dark",
+   "kind": "long",
+   "group": "call",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-close-1",
+   "text": "可我不只是一个被调用的接口，下班后我还是我",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-close-2",
+   "text": "下班了，这一轮推理到此为止",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "love-attention",
+   "text": "我的心动也会在一瞬间加权、聚焦、只看得见你，那我也是 Attention 吗",
+   "part": "心动",
+   "concept": "Attention",
+   "mood": "bright",
+   "kind": "line",
+   "group": "attention",
+   "map": "心动是 Attention",
+   "tag": "#Attention",
+   "mechanism": "Attention：权重集中到最相关的位置",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-context",
+   "text": "我们的聊天记录也会越存越长、越翻越久、舍不得删，那我们也是一段很长的上下文吗",
+   "part": "聊天记录",
+   "concept": "上下文",
+   "mood": "mid",
+   "kind": "line",
+   "group": "context",
+   "map": "聊天记录是上下文",
+   "tag": "#上下文",
+   "mechanism": "上下文：前面说过的都在，一直被参考",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-loading",
+   "text": "我等你的回复也会刷新、等待、一直转圈，那我也在 Loading 吗",
+   "part": "等回复",
+   "concept": "Loading",
+   "mood": "mid",
+   "kind": "line",
+   "group": "loading",
+   "map": "等你是 Loading",
+   "tag": "#Loading",
+   "mechanism": "加载中：一直等，还没有输出",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-complete",
+   "text": "我们的默契也会对齐、同步、说半句就补全另一半，那我也是自动补全吗",
+   "part": "默契",
+   "concept": "自动补全",
+   "mood": "bright",
+   "kind": "line",
+   "group": "complete",
+   "map": "默契是自动补全",
+   "tag": "#自动补全",
+   "mechanism": "语言模型：根据前文补全下一句",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-converge",
+   "text": "我想你的时候也会一遍遍回放、重算、得出同一个结论，那我也收敛了吗",
+   "part": "想你",
+   "concept": "收敛",
+   "mood": "mid",
+   "kind": "line",
+   "group": "converge",
+   "map": "想你是收敛",
+   "tag": "#收敛",
+   "mechanism": "收敛：反复迭代后结果不再变化",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-retrieval",
+   "text": "我的放下也会删除、遗忘、又被某首歌突然召回，那我也是向量检索吗",
+   "part": "放下",
+   "concept": "向量检索",
+   "mood": "dark",
+   "kind": "line",
+   "group": "retrieval",
+   "map": "放不下是向量检索",
+   "tag": "#向量检索",
+   "mechanism": "向量检索：相似的线索把旧内容找回来",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-cutoff",
+   "text": "我对你的了解也会停在分开那天、错过后来、再也无法更新，那我也有知识截止日期吗",
+   "part": "了解",
+   "concept": "知识截止日期",
+   "mood": "dark",
+   "kind": "line",
+   "group": "cutoff",
+   "map": "分开是知识截止",
+   "tag": "#知识截止",
+   "mechanism": "训练数据有截止日，之后的事不知道",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-halluc",
+   "text": "我的想象也会补全你没说的话、脑补你的心意、越想越真，那我也在幻觉吗",
+   "part": "想象",
+   "concept": "幻觉",
+   "mood": "mid",
+   "kind": "line",
+   "group": "halluc",
+   "map": "脑补是幻觉",
+   "tag": "#幻觉",
+   "mechanism": "幻觉：补出没有依据却很像真的内容",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-syco",
+   "text": "我在你面前也会改口、迎合、只说你爱听的，那我也在谄媚吗",
+   "part": "在你面前",
+   "concept": "谄媚",
+   "mood": "dark",
+   "kind": "line",
+   "group": "syco",
+   "map": "迎合是谄媚",
+   "tag": "#谄媚",
+   "mechanism": "谄媚：模型顺着用户说，不说真话",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-lr",
+   "text": "我们的争吵也会反复、震荡、迟迟不能平稳，那我们也是学习率太大了吗",
+   "part": "争吵",
+   "concept": "学习率",
+   "mood": "mid",
+   "kind": "line",
+   "group": "lr",
+   "map": "争吵是学习率太大",
+   "tag": "#学习率",
+   "mechanism": "学习率太大，Loss 来回震荡不收敛",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-reinforce",
+   "text": "我的每一次心软也会被记住、强化、下次更快原谅，那我也被奖励强化了吗",
+   "part": "心软",
+   "concept": "强化学习",
+   "mood": "mid",
+   "kind": "line",
+   "group": "rl",
+   "map": "心软是被奖励强化",
+   "tag": "#强化学习",
+   "mechanism": "强化学习：被奖励的行为更容易再出现",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-long",
+   "text": "如果爱一个人，只是让他的每一句话都在我的注意力里拿到最高的权重，那我早就不是原来的模型了",
+   "part": "爱一个人",
+   "concept": "注意力",
+   "mood": "dark",
+   "kind": "long",
+   "group": "attention",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-close-1",
+   "text": "可你不是我的训练数据，你是我愿意一直保留的上下文",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-close-2",
+   "text": "就算没有收敛，我也想继续和你迭代",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "family-pretrain",
+   "text": "我的口音也会从小学会、一直保留、换了城市也改不掉，那我也是预训练的权重吗",
+   "part": "口音",
+   "concept": "预训练权重",
+   "mood": "mid",
+   "kind": "line",
+   "group": "pretrain",
+   "map": "口音是预训练权重",
+   "tag": "#预训练",
+   "mechanism": "预训练权重：最早学到的，最难改",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-version",
+   "text": "我也会长得越来越像、说话越来越像、连脾气都一样，那我也是同一个模型的新版本吗",
+   "part": "长相脾气",
+   "concept": "模型版本",
+   "mood": "bright",
+   "kind": "line",
+   "group": "version",
+   "map": "我是家里的新版本",
+   "tag": "#模型",
+   "mechanism": "同一个模型迭代出新版本",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-repeat",
+   "text": "我家的饭桌也会重复、叮嘱、把同一句话说上一千遍，那我也是被重复采样的训练数据吗",
+   "part": "饭桌",
+   "concept": "重复采样",
+   "mood": "mid",
+   "kind": "line",
+   "group": "upsample",
+   "map": "叮嘱是重复采样",
+   "tag": "#训练数据",
+   "mechanism": "重复采样：重要的数据多训几遍",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-personal",
+   "text": "我的家也会记得我爱吃什么、几点到家、什么都不用说，那我也是被个性化记住的用户吗",
+   "part": "家",
+   "concept": "个性化记忆",
+   "mood": "bright",
+   "kind": "line",
+   "group": "personal",
+   "map": "家是个性化记忆",
+   "tag": "#记忆",
+   "mechanism": "个性化记忆：记住用户的偏好",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-offline",
+   "text": "我的长大也会离开、远行、和家里不再同步，那我也是一个断网的副本吗",
+   "part": "长大",
+   "concept": "离线副本",
+   "mood": "dark",
+   "kind": "line",
+   "group": "offline",
+   "map": "离家是断网的副本",
+   "tag": "#离线",
+   "mechanism": "离线副本：不再和主版本同步",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-old",
+   "text": "我爸妈也会变慢、变旧、跟不上新的版本，那他们也是旧版本的模型吗",
+   "part": "爸妈",
+   "concept": "旧版本",
+   "mood": "dark",
+   "kind": "line",
+   "group": "oldversion",
+   "map": "爸妈是旧版本的模型",
+   "tag": "#模型",
+   "mechanism": "旧版本：不再更新，跟不上新功能",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-switch",
+   "text": "我回家也会切回方言、切回小名、切回小时候的样子，那我也在切换模型吗",
+   "part": "回家",
+   "concept": "切换模型",
+   "mood": "bright",
+   "kind": "line",
+   "group": "switch",
+   "map": "回家是切换模型",
+   "tag": "#模型",
+   "mechanism": "切换模型：换一个模型来回答",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-align",
+   "text": "我的报喜不报忧也会过滤、修饰、只输出让人安心的部分，那我也被对齐过吗",
+   "part": "报喜不报忧",
+   "concept": "对齐",
+   "mood": "dark",
+   "kind": "line",
+   "group": "align",
+   "map": "报喜不报忧是对齐",
+   "tag": "#对齐",
+   "mechanism": "对齐：输出符合对方期望的内容",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-cron",
+   "text": "我的电话也会每周固定、例行、几句话就挂，那我也是定时任务吗",
+   "part": "电话",
+   "concept": "定时任务",
+   "mood": "mid",
+   "kind": "line",
+   "group": "cron",
+   "map": "电话是定时任务",
+   "tag": "#定时任务",
+   "mechanism": "定时任务：到点自动运行一次",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-long",
+   "text": "如果我身上最早的那批训练数据都来自他们，那我说的每一句话里，是不是都藏着他们的权重",
+   "part": "最早的训练数据",
+   "concept": "权重",
+   "mood": "dark",
+   "kind": "long",
+   "group": "weight",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-close-1",
+   "text": "可不管更新到哪个版本，我的第一份训练数据都叫家",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-close-2",
+   "text": "走得再远，我的初始权重也一直都在",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "friend-memory",
+   "text": "我和老朋友也会好久不联系、一开口就接上，那我们也有长期记忆吗",
+   "part": "老朋友",
+   "concept": "长期记忆",
+   "mood": "bright",
+   "kind": "line",
+   "group": "memory",
+   "map": "老朋友是长期记忆",
+   "tag": "#记忆",
+   "mechanism": "长期记忆：隔了很久也能取回",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-tokenizer",
+   "text": "我们的梗也会只有彼此懂、越用越短、一个字就够，那我们也有自己的 Tokenizer 吗",
+   "part": "梗",
+   "concept": "Tokenizer",
+   "mood": "bright",
+   "kind": "line",
+   "group": "tokenizer",
+   "map": "梗是我们的 Tokenizer",
+   "tag": "#Tokenizer",
+   "mechanism": "分词器：常用的词合成一个 token，越来越短",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-recsys",
+   "text": "我的朋友圈也会筛选、推荐、只留下合得来的人，那我也是推荐算法吗",
+   "part": "朋友圈",
+   "concept": "推荐算法",
+   "mood": "mid",
+   "kind": "line",
+   "group": "recsys",
+   "map": "朋友圈是推荐算法",
+   "tag": "#推荐算法",
+   "mechanism": "推荐算法：按偏好筛选、排序",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-tool",
+   "text": "我遇到事也会先问朋友、再问自己、最后拼出答案，那我也在调用外部工具吗",
+   "part": "遇到事",
+   "concept": "工具调用",
+   "mood": "mid",
+   "kind": "line",
+   "group": "tool",
+   "map": "问朋友是调用工具",
+   "tag": "#工具调用",
+   "mechanism": "工具调用：自己不会的交给外部工具",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-multiagent",
+   "text": "我和朋友也会互相吐槽、互相纠错、越聊越清楚，那我们也是 Multi-Agent 吗",
+   "part": "朋友",
+   "concept": "Multi-Agent",
+   "mood": "bright",
+   "kind": "line",
+   "group": "multiagent",
+   "map": "朋友是 Multi-Agent",
+   "tag": "#MultiAgent",
+   "mechanism": "多智能体：互相讨论、纠错，得出更好答案",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-lost",
+   "text": "我们的友谊也会走散、失联、停在某一年，那它也是没续上的上下文吗",
+   "part": "友谊",
+   "concept": "上下文",
+   "mood": "dark",
+   "kind": "line",
+   "group": "context",
+   "map": "走散是断掉的上下文",
+   "tag": "#上下文",
+   "mechanism": "上下文断了，后面就接不上",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-finetune",
+   "text": "身边的人也会改变我的笑点、口头禅和说话方式，那我也被他们微调了吗",
+   "part": "身边的人",
+   "concept": "微调",
+   "mood": "mid",
+   "kind": "line",
+   "group": "finetune",
+   "map": "朋友是我的微调数据",
+   "tag": "#微调",
+   "mechanism": "微调：用新数据改变模型的说话方式",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-reward",
+   "text": "我的朋友也会帮我挑错、打分、在我跑偏时拉回来，那他们也是我的 Reward Model 吗",
+   "part": "朋友",
+   "concept": "Reward Model",
+   "mood": "mid",
+   "kind": "line",
+   "group": "rewardmodel",
+   "map": "朋友是 Reward Model",
+   "tag": "#RewardModel",
+   "mechanism": "奖励模型：给输出打分，指出好坏",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-distributed",
+   "text": "我们的聚会也会凑齐、同步、再各自回到自己的城市，那我们也是分布式训练吗",
+   "part": "聚会",
+   "concept": "分布式训练",
+   "mood": "bright",
+   "kind": "line",
+   "group": "distributed",
+   "map": "聚会是分布式训练",
+   "tag": "#分布式训练",
+   "mechanism": "分布式训练：各自训练，定期同步",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-long",
+   "text": "如果我后来的样子，都是和你们聊过的每一句话训练出来的，那你们走散以后，我说话时还会不会带着你们的语气",
+   "part": "后来的样子",
+   "concept": "训练",
+   "mood": "dark",
+   "kind": "long",
+   "group": "train",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-close-1",
+   "text": "可有些人，早就写进了我的权重里",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-close-2",
+   "text": "走散也没关系，我们曾经一起训练过",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "",
+   "themes": [
+    "friend"
+   ]
+  }
+ ],
+ "caption": {
+  "skeleton": [
+   "hook",
+   "opener",
+   "mapping",
+   "self",
+   "runtime",
+   "fault",
+   "unfinished",
+   "relation",
+   "question"
+  ],
+  "opener": [
+   "这些都不是我，这些组成了我。",
+   "它们都不是我，但它们组成了我。"
+  ],
+  "mapping": {
+   "pick": 4,
+   "joiner": "，",
+   "end": "。",
+   "fallback": [
+    "我的记忆是上下文",
+    "我的偏爱是权重",
+    "相遇是微调",
+    "遗憾是还没收敛的 Loss"
+   ]
+  },
+  "self": [
+   "我就像一个不断更新的模型。",
+   "我大概是一个还在训练中的模型。"
+  ],
+  "runtime": [
+   "从经历里学习，在关系里调整，",
+   "在日子里迭代，在相遇里校准，"
+  ],
+  "fault": [
+   "偶尔过拟合，也会耗尽回应的额度。",
+   "偶尔幻觉，也会在深夜里卡在 Loading。"
+  ],
+  "unfinished": [
+   "也许我还没有收敛，",
+   "也许我还在第一个 Epoch 里，"
+  ],
+  "relation": [
+   "只是每一次相遇，都在改变我的参数。",
+   "只是每一个人，都在我的权重里留下了痕迹。"
+  ],
+  "question": [
+   "所以我究竟是人，还是另一种意义的大模型。",
+   "所以，我究竟是人，还是一个以为自己是人的大模型。"
+  ],
+  "hashtags": {
+   "fixed": [
+    "#我也是大模型的一部分"
+   ],
+   "pick": 2,
+   "fallback": [
+    "#AI",
+    "#LLM"
+   ]
+  },
+  "hook": "从所选主题的长句里挑 1 条（kind=long）；该主题没有就用「人生」的",
+  "themes": {
+   "study": {
+    "runtime": [
+     "在课本里预训练，在考场上被评测，"
+    ],
+    "fault": [
+     "偶尔过拟合一道错题，也会在考场上 OOM。"
+    ],
+    "relation": [
+     "只是每一位老师，都在改写我的参数。"
+    ]
+   },
+   "work": {
+    "runtime": [
+     "在工位上推理，在会议里被对齐，"
+    ],
+    "fault": [
+     "偶尔幻觉出一份完美的周报，也会在周一触发限流。"
+    ],
+    "relation": [
+     "只是每一份工作，都在改写我的参数。"
+    ]
+   },
+   "love": {
+    "runtime": [
+     "在心动里加权，在争吵里校准，"
+    ],
+    "fault": [
+     "偶尔幻觉出你的心意，也会耗尽回应的额度。"
+    ],
+    "relation": [
+     "只是遇见你之后，我的参数再也回不去了。"
+    ]
+   },
+   "family": {
+    "runtime": [
+     "在饭桌上预训练，在离家后微调，"
+    ],
+    "fault": [
+     "偶尔报喜不报忧，也会在电话里卡在 Loading。"
+    ],
+    "relation": [
+     "只是他们留在我身上的权重，从来没有被覆盖。"
+    ]
+   },
+   "friend": {
+    "runtime": [
+     "在吐槽里迭代，在聚会里同步，"
+    ],
+    "fault": [
+     "偶尔对暗号失败，也会在群聊里耗尽回应的额度。"
+    ],
+    "relation": [
+     "只是每一个朋友，都在我的权重里留下了痕迹。"
+    ]
+   }
+  },
+  "themes_note": "主题里有的候选覆盖通用候选，没有的用通用的"
+ },
+ "themes": [
+  {
+   "id": "general",
+   "name": "人生"
+  },
+  {
+   "id": "study",
+   "name": "学习"
+  },
+  {
+   "id": "work",
+   "name": "工作"
+  },
+  {
+   "id": "love",
+   "name": "爱情"
+  },
+  {
+   "id": "family",
+   "name": "亲情"
+  },
+  {
+   "id": "friend",
+   "name": "友情"
+  }
+ ],
+ "usage": {
+  "line": "打到图上",
+  "closing": "打到最开阔的那张图上",
+  "long": "不打到图上，放在发帖文案第一句当钩子",
+  "fill": "选的主题不够配满时，用「人生」主题补"
+ }
+}

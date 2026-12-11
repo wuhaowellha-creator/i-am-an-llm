@@ -1,0 +1,136 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { layoutLines, cropRect, clampBlock, normalize } from "../js/layout.js";
+import { assign, nextPick, buildCaption, computeFeatures, moodOf, bestBand } from "../js/match.js";
+import { makeZip, crc32 } from "../js/zip.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const data = JSON.parse(readFileSync(join(ROOT, "skills/i-am-an-llm/references/lines.json"), "utf8"));
+const style = JSON.parse(readFileSync(join(ROOT, "skills/i-am-an-llm/references/style.json"), "utf8"));
+// 假的量宽度：中文 1 个字号宽，ASCII 0.55 个
+const fake = (size) => (s) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) < 128 ? 0.55 : 1) * size, 0);
+
+const feat = (brightness, top = 10, center = 10, bottom = 10) => ({ brightness, saturation: 0.2, bands: { top, center, bottom } });
+
+test("断行：在逗号、顿号处断，去掉句号", () => {
+  const r = layoutLines("我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗。", 1080, 1080 * 0.86, style, fake);
+  for (const [a, b] of r.lines.slice(0, -1).map((x, i) => [x, r.lines[i + 1]])) {
+    assert.ok(/[、，]$|也会$/.test(a) || b.startsWith("也是"), r.lines.join(" / "));
+  }
+  assert.ok(!r.lines.at(-1).endsWith("。"));
+  assert.equal(normalize("可我们本是独一无二的。", style), "可我们本是独一无二的");
+});
+
+test("句子库每句在竖图上都不超过 max_lines 行", () => {
+  for (const l of data.lines.filter((x) => x.kind !== "long")) {
+    const r = layoutLines(l.text, 1080, 1080 * 0.86, style, fake);
+    assert.ok(r.lines.length <= style.max_lines, l.text);
+  }
+});
+
+test("裁成 3:4：横图裁左右，focus 贴边会收回", () => {
+  const r = cropRect(1920, 1280, "3:4", style, { x: 0, y: 0.5 });
+  assert.deepEqual([r.x, r.y, r.w, r.h, r.outW, r.outH], [0, 0, 960, 1280, 1080, 1440]);
+  const r2 = cropRect(1920, 1280, "3:4", style, { x: 1, y: 0.5 });
+  assert.equal(r2.x, 960);
+  const o = cropRect(1920, 1280, "original", style);
+  assert.deepEqual([o.w, o.h, o.outW, o.outH], [1920, 1280, 1920, 1280]);
+});
+
+test("文字块不进抖音遮挡区", () => {
+  const { cy } = clampBlock(540, 1440, 500, 200, 1080, 1440, style);
+  assert.ok(cy + 100 <= 1440 * (1 - style.safe.bottom) + 0.01);
+  const { cy: cy2 } = clampBlock(540, 0, 500, 200, 1080, 1440, style);
+  assert.ok(cy2 - 100 >= 1440 * style.safe.top - 0.01);
+});
+
+test("特征：暗图、亮图、留白位置", () => {
+  const w = 40, h = 60;
+  const g = new Uint8ClampedArray(w * h).fill(30);
+  assert.equal(moodOf(computeFeatures(g, w, h, style)), "dark");
+  const g2 = new Uint8ClampedArray(w * h).fill(220);
+  for (let y = 0; y < h / 2; y++) for (let x = 0; x < w; x++) g2[y * w + x] = x % 2 ? 0 : 255; // 上半部分条纹
+  const f2 = computeFeatures(g2, w, h, style);
+  assert.equal(bestBand(f2, style), "bottom");
+});
+
+test("配句：同一组图结果固定；收尾句放最开阔的一张并排到最后；group 不重复", () => {
+  const fs = [feat(0.2, 30, 30, 30), feat(0.5), feat(0.9, 2, 2, 2), feat(0.4), feat(0.7, 20, 20, 20), feat(0.25)];
+  const a = assign(fs, "love", data), b = assign(fs, "love", data);
+  assert.deepEqual(a.items.map((x) => x.candidates[x.pick].id), b.items.map((x) => x.candidates[x.pick].id));
+  assert.equal(a.order.at(-1), 2);
+  assert.ok(a.items.at(-1).closing && a.items.at(-1).candidates[0].kind === "closing");
+  const groups = a.items.filter((x) => !x.closing).map((x) => x.candidates[x.pick].group);
+  assert.equal(new Set(groups).size, groups.length);
+  // 爱情主题优先用爱情的句子
+  assert.ok(a.items.filter((x) => !x.closing).every((x) => x.candidates[x.pick].themes.includes("love")));
+  assert.ok(a.items.at(-1).candidates[a.items.at(-1).pick].themes.includes("love"));
+  // 换个主题结果不同
+  const c = assign(fs, "work", data);
+  assert.notDeepEqual(a.items.map((x) => x.candidates[x.pick].id), c.items.map((x) => x.candidates[x.pick].id));
+});
+
+test("配句：明暗对上", () => {
+  const a = assign([feat(0.1), feat(0.1), feat(0.95, 1, 1, 1)], "general", data);
+  for (const it of a.items.filter((x) => !x.closing)) assert.equal(it.candidates[it.pick].mood, "dark");
+});
+
+test("配句：20 张图、句子少的主题也能配满，且不重复", () => {
+  const fs = Array.from({ length: 20 }, (_, i) => feat(0.05 + i * 0.045, i, 10, 20 - i));
+  const a = assign(fs, "friend", data);
+  assert.equal(a.items.length, 20);
+  const ids = a.items.filter((x) => !x.closing).map((x) => x.candidates[x.pick].group);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("1～2 张图不放收尾句", () => {
+  assert.ok(!assign([feat(0.5), feat(0.9)], "general", data).items.some((x) => x.closing));
+});
+
+test("换一句：跳过别的图正在用的 group", () => {
+  const a = assign([feat(0.2), feat(0.2), feat(0.2), feat(0.9, 1, 1, 1)], "general", data);
+  for (let n = 0; n < 10; n++) {
+    a.items[0].pick = nextPick(a.items, 0);
+    const others = new Set(a.items.slice(1, 3).map((x) => x.candidates[x.pick].group));
+    assert.ok(!others.has(a.items[0].candidates[a.items[0].pick].group));
+  }
+});
+
+test("发帖文案：钩子是本主题长句，结构 12 行，话题以 #我也是大模型的一部分 开头", () => {
+  const a = assign([feat(0.2), feat(0.5), feat(0.9, 1, 1, 1)], "study", data);
+  const used = a.items.filter((x) => !x.closing).map((x) => x.candidates[x.pick]);
+  const cap = buildCaption("study", used, data).split("\n");
+  assert.equal(cap.length, 12);
+  assert.ok(data.lines.some((l) => l.kind === "long" && l.themes.includes("study") && l.text === cap[0]));
+  assert.ok(cap[11].startsWith("#我也是大模型的一部分"));
+  assert.equal(cap[11].split(" ").length, 3);
+  assert.ok(data.caption.themes.study.runtime.includes(cap[5]));
+  assert.equal(buildCaption("study", used, data), buildCaption("study", used, data));
+});
+
+test("zip：Python 的 zipfile 能正常解开", () => {
+  const files = [{ name: "01.jpg", data: new Uint8Array([1, 2, 3]) }, { name: "发帖文案.txt", data: new TextEncoder().encode("你好") }];
+  const dir = mkdtempSync(join(tmpdir(), "zip-"));
+  writeFileSync(join(dir, "a.zip"), makeZip(files));
+  const r = spawnSync("python3", ["-I", "-c", "import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None;print(z.namelist(),z.read('发帖文案.txt').decode())", join(dir, "a.zip")], { encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /01\.jpg.*发帖文案\.txt.*你好/);
+  assert.equal(crc32(new TextEncoder().encode("123456789")), 0xcbf43926);
+});
+
+test("断行和 Python 版一致", () => {
+  const texts = data.lines.filter((x) => x.kind !== "long").map((x) => x.text);
+  texts.push("我的自我也会不断观察评估修正那我也是一个 Self-Reflection Loop 吗", "很长".repeat(40));
+  const js = texts.map((t) => { const r = layoutLines(t, 1080, 929, style, fake); return [r.size, r.lines]; });
+  const dir = mkdtempSync(join(tmpdir(), "par-"));
+  writeFileSync(join(dir, "texts.json"), JSON.stringify(texts));
+  const py = spawnSync(join(ROOT, ".venv/bin/python"), [join(ROOT, "tests/layout_fake.py"), join(dir, "texts.json")], { encoding: "utf8" });
+  assert.equal(py.status, 0, py.stderr);
+  const pyOut = JSON.parse(py.stdout);
+  texts.forEach((t, i) => assert.deepEqual(js[i], pyOut[i], t));
+});

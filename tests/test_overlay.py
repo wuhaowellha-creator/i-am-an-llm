@@ -1,0 +1,176 @@
+import itertools
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parent.parent
+SKILL = ROOT / "skills/i-am-an-llm"
+SCRIPT = SKILL / "scripts/overlay_text.py"
+sys.path.insert(0, str(SKILL / "scripts"))
+import overlay_text as ot
+
+STYLE = ot.load_style()
+FONT = ot.DEFAULT_FONT
+LONG = "我对世界的了解也会停在某一天、错过后来、等别人告诉我，那我也有知识截止日期吗"
+
+
+def make_img(path: Path, size, busy_top=False):
+    im = Image.new("RGB", size, (90, 120, 160))
+    if busy_top:  # 上半部分画满条纹，下半部分留白
+        d = ImageDraw.Draw(im)
+        for x in range(0, size[0], 6):
+            d.line([(x, 0), (x, size[1] // 2)], fill=(255, 255, 255), width=2)
+    im.save(path)
+    return path
+
+
+@pytest.mark.parametrize("size", [(1600, 1000), (1000, 1600), (1200, 1200), (400, 300)])
+def test_size_kept_and_two_lines(tmp_path, size):
+    src = make_img(tmp_path / "a.jpg", size)
+    out = ot.render(Image.open(src), LONG, STYLE, FONT, aspect="original")
+    assert out.size == size
+    margin = size[0] * STYLE["margin_ratio"]
+    font, lines = ot.layout_lines(LONG, min(size), size[0] - 2 * margin, STYLE, FONT)
+    assert len(lines) <= STYLE["max_lines"]
+    assert all(font.getlength(s) <= size[0] - 2 * margin + 1 for s in lines)
+
+
+def test_split_at_comma():
+    _font, lines = ot.layout_lines("我的记忆也会储存、遗忘、召回，那我也是上下文吗", 1000, 1100, STYLE, FONT)
+    assert lines == ["我的记忆也会储存、遗忘、召回，", "那我也是上下文吗"]
+
+
+def test_short_text_one_line_and_no_period():
+    _, lines = ot.layout_lines("可我们本是独一无二的。", 1200, 1500, STYLE, FONT)
+    assert lines == ["可我们本是独一无二的"]
+
+
+def test_break_at_enumeration_comma_not_inside_words():
+    """竖图上「我的遗憾也会被计算、反复回看、一点点变小，」放不下一行时，在顿号后断，不拆「反复」。"""
+    text = "我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗"
+    _, lines = ot.layout_lines(text, 1080, 1080 * 0.86, STYLE, FONT)
+    assert lines == ["我的遗憾也会被计算、", "反复回看、一点点变小，", "那我也是 Loss 吗"]
+
+
+def test_library_has_no_trailing_period():
+    data = json.loads((SKILL / "references/lines.json").read_text(encoding="utf-8"))
+    assert not [x["text"] for x in data["lines"] if x["kind"] != "long" and x["text"].endswith("。")]
+
+
+def test_english_word_not_split():
+    text = "我的自我也会不断观察评估修正那我也是一个 Self-Reflection Loop 吗"
+    _, lines = ot.layout_lines(text, 1000, 900, STYLE, FONT)
+    joined = "\n".join(lines)
+    assert "Self-Reflection" in joined.replace("\n", "") and "Refle\nction" not in joined
+    for word in ("Self-Reflection", "Loop"):
+        assert any(word in s for s in lines)
+
+
+def test_very_long_text_falls_back_to_more_lines():
+    text = "很长" * 60
+    font, lines = ot.layout_lines(text, 800, 700, STYLE, FONT)
+    assert len(lines) > STYLE["max_lines"]
+    assert font.size == max(8, round(800 * STYLE["min_font_ratio"]))
+
+
+def test_auto_band_avoids_busy_area(tmp_path):
+    src = make_img(tmp_path / "busy.png", (1200, 800), busy_top=True)
+    assert ot.pick_band(Image.open(src), STYLE) in ("bottom",)
+
+
+def test_explicit_positions(tmp_path):
+    src = make_img(tmp_path / "p.jpg", (1200, 800))
+    for pos in ("top", "center", "bottom", {"x": 0.3, "y": 0.4}):
+        assert ot.render(Image.open(src), "测试一句", STYLE, FONT, pos).size == (1080, 1440)
+    with pytest.raises(ValueError):
+        ot.render(Image.open(src), "测试一句", STYLE, FONT, "left")
+
+
+def test_text_actually_drawn(tmp_path):
+    src = make_img(tmp_path / "d.png", (800, 600))
+    before = Image.open(src).convert("RGB")
+    after = ot.render(Image.open(src), "测试一句", STYLE, FONT, "center", aspect="original")
+    mask = after.convert("L").point(lambda v: 255 if v >= 250 else 0)
+    assert mask.getbbox() is not None and before.getpixel((400, 300)) != (255, 255, 255)
+
+
+def test_cli_end_to_end(tmp_path):
+    make_img(tmp_path / "1.jpg", (900, 600))
+    make_img(tmp_path / "2.png", (600, 900))
+    plan = {"items": [{"image": "1.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗"},
+                      {"image": "2.png", "text": "可我们本是独一无二的。", "position": "bottom"}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "out"),
+                        "--watermark", "api.usehooo.com"], check=False, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["01.jpg", "02.png"]
+    assert Image.open(tmp_path / "out/01.jpg").size == (1080, 1440)  # 默认裁成抖音 3:4 竖图
+    assert Image.open(tmp_path / "out/02.png").size == (1080, 1440)
+
+
+def test_cli_warns_missing_glyph(tmp_path):
+    make_img(tmp_path / "1.jpg", (900, 600))
+    plan = {"items": [{"image": "1.jpg", "text": "生僻字𠀀"}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "o")],
+                       check=False, capture_output=True, text=True)
+    assert r.returncode == 0 and "𠀀" in r.stderr
+
+
+def test_cli_errors(tmp_path):
+    (tmp_path / "plan.json").write_text('{"items": []}', encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "o")],
+                       check=False, capture_output=True, text=True)
+    assert r.returncode == 2
+
+
+def test_library_lines_fit_vertical():
+    """句子库里每一句，在 1080 宽的竖图上都能在 max_lines 行内放下，且字号不低于最小字号。"""
+    data = json.loads((SKILL / "references/lines.json").read_text(encoding="utf-8"))
+    for item in data["lines"]:
+        if item["kind"] == "long":
+            continue
+        font, lines = ot.layout_lines(item["text"], 1080, 1080 * (1 - 2 * STYLE["margin_ratio"]), STYLE, FONT)
+        assert len(lines) <= STYLE["max_lines"], item["text"]
+        assert font.size >= round(1080 * STYLE["min_font_ratio"])
+        assert all(len(s.strip()) >= 3 for s in lines), lines  # 没有只剩一两个字的孤行
+        # 只在自然停顿处换行，不从词中间断开
+        assert all(x.endswith(("、", "，", *ot.SOFT_AFTER)) or nxt.startswith(ot.SOFT_BEFORE)
+                   for x, nxt in itertools.pairwise(lines)), lines
+
+
+def test_three_lines_split_at_comma():
+    _, lines = ot.layout_lines(LONG, 1080, 1080 * 0.86, STYLE, FONT)
+    assert lines[-1].startswith("那我也")
+
+
+@pytest.mark.parametrize("aspect,size", [("3:4", (1080, 1440)), ("9:16", (1080, 1920))])
+@pytest.mark.parametrize("src_size", [(1920, 1280), (800, 2400), (500, 500)])
+def test_vertical_output_sizes(tmp_path, aspect, size, src_size):
+    src = make_img(tmp_path / "v.jpg", src_size)
+    assert ot.render(Image.open(src), LONG, STYLE, FONT, aspect=aspect).size == size
+
+
+def test_crop_focus(tmp_path):
+    """左半红、右半蓝的横图，focus 在左就保留红色，在右就保留蓝色。"""
+    im = Image.new("RGB", (2000, 1000), (255, 0, 0))
+    im.paste((0, 0, 255), (1000, 0, 2000, 1000))
+    left = ot.crop_to_aspect(im, "3:4", STYLE, {"x": 0.0, "y": 0.5})
+    right = ot.crop_to_aspect(im, "3:4", STYLE, {"x": 1.0, "y": 0.5})
+    assert left.getpixel((10, 700))[0] > 200 and right.getpixel((1070, 700))[2] > 200
+    with pytest.raises(ValueError):
+        ot.crop_to_aspect(im, "1:1", STYLE)
+
+
+@pytest.mark.parametrize("pos", ["bottom", {"x": 0.5, "y": 0.98}, {"x": 0.5, "y": 0.0}])
+def test_text_stays_in_safe_zone(tmp_path, pos):
+    """字不进抖音界面会挡住的顶部 12%、底部 20%。在纯黑图上找白色像素的上下边界。"""
+    im = Image.new("RGB", (1200, 1600), (0, 0, 0))
+    out = ot.render(im, LONG, STYLE, FONT, pos, aspect="3:4")
+    W, H = out.size
+    rows = [y for y in range(H) if any(out.getpixel((x, y))[0] > 200 for x in range(0, W, 3))]
+    assert rows and rows[0] >= H * STYLE["safe"]["top"] - 2 and rows[-1] <= H * (1 - STYLE["safe"]["bottom"]) + 2
