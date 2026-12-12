@@ -92,7 +92,7 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 ## 本地开发
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install pillow fonttools pytest ruff
+python3 -m venv .venv && .venv/bin/pip install pillow fonttools brotli pytest ruff
 bash tests/run.sh          # 全部检查，包括真浏览器端到端（需要 Chrome）
 bash tools/build_site.sh   # 拼出网站到 _site/
 bash tools/build_examples.sh
