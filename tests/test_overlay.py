@@ -62,8 +62,8 @@ def test_size_kept_and_two_lines(tmp_path, size):
 
 
 def test_split_at_comma():
-    _font, lines = ot.layout_lines("我也会记住一些事、忘掉一些事，那我也是上下文吗", 1000, 1100, LOOK, FONT)
-    assert lines == ["我也会记住一些事、忘掉一些事", "那我也是上下文吗"]  # 每个分句一行，行尾逗号去掉
+    _font, lines = ot.layout_lines("我的记忆也会储存、遗忘、召回，那我也是上下文吗", 1000, 1100, LOOK, FONT)
+    assert lines == ["我的记忆也会储存、遗忘、召回", "那我也是上下文吗"]  # 每个分句一行，行尾逗号去掉
 
 
 def test_short_text_one_line_and_no_period():
@@ -166,9 +166,6 @@ def test_library_lines_fit_vertical(look_name):
         # 只在自然停顿处换行，不从词中间断开；行尾没有逗号、顿号
         assert natural_breaks(item["text"], lines), lines
         assert not any(x.endswith(("、", "，")) for x in lines), lines
-        # 两句（一个逗号）的排成两行；三句的最多三行
-        if item["text"].count("，") == 1:
-            assert len(lines) == 2, lines
 
 
 def test_three_lines_split_at_comma():
@@ -246,14 +243,48 @@ def test_cli_look(tmp_path):
     assert r.returncode == 2 and "look" in r.stderr
 
 
-def test_library_plain_and_short():
-    """句子库：图上的句子两句为主、最多三句，每句不长；不用几个容易看不懂的地方说法。"""
+def test_library_lines_readable_everywhere():
+    """句子库：图上的句子最多三句；不用只有内地才懂的说法（新加坡读者看不懂）。"""
     data = json.loads((SKILL / "references/lines.json").read_text(encoding="utf-8"))
     for item in data["lines"]:
         if item["kind"] == "long":
             continue
-        parts = item["text"].split("，")
-        assert len(parts) <= 3, item["text"]
-        assert all(len(p) <= 22 for p in parts), item["text"]
-        for word in ("脑补", "朋友圈", "高三", "月考", "绩效", "规训", "宕机"):
+        assert item["text"].count("，") <= 2, item["text"]
+        for word in ("脑补", "朋友圈", "高三", "月考"):
             assert word not in item["text"], item["text"]
+
+
+def test_group_band_same_for_whole_set(tmp_path):
+    """整组的字放在同一段：上半部分很花的照片和全平的照片混在一起，所有图的字都在同一个高度。"""
+    for i in range(3):
+        im = Image.new("RGB", (900, 1200), (40, 60, 90))
+        d = ImageDraw.Draw(im)
+        if i < 2:  # 前两张上半部分画满红色条纹
+            for x in range(0, 900, 6):
+                d.line([(x, 0), (x, 600)], fill=(255, 0, 0), width=2)
+        im.save(tmp_path / f"{i}.jpg")
+    text = "我的记忆也会储存、遗忘、召回，那我也是上下文吗"
+    plan = {"items": [{"image": f"{i}.jpg", "text": text} for i in range(3)]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "o")],
+                       check=False, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+    def white_rows(p):
+        g = Image.open(p).convert("RGB")
+        return [y for y in range(0, g.height, 2) if any(min(g.getpixel((x, y))) > 225 for x in range(0, g.width, 3))]
+
+    rows = [white_rows(tmp_path / "o" / f"0{i}.jpg") for i in (1, 2, 3)]
+    spans = [(r[0], r[-1]) for r in rows]
+    assert rows[0] and all(abs(a - spans[0][0]) <= 4 and abs(b - spans[0][1]) <= 4 for a, b in spans), spans
+    assert rows[0][0] > 1440 * 0.5  # 上半部分花，整组都放到下面
+
+
+def test_fonts_cover_library():
+    """网页字体和脚本字体都要包含句子库里的每一个字（改了句子库要重跑 tools/build_font.py）。"""
+    from fontTools.ttLib import TTFont
+    text = (SKILL / "references/lines.json").read_text(encoding="utf-8")
+    for f in [*(ot.FONTS.glob("*.ttf")), *((ROOT / "web/fonts").glob("IAmLLM[KS]*.woff2"))]:
+        cmap = TTFont(str(f)).getBestCmap()
+        missing = sorted({c for c in text if not c.isspace() and ord(c) >= 0x20 and ord(c) not in cmap})
+        assert not missing, f"{f.name} 缺字：{''.join(missing)}"

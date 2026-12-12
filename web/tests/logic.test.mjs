@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { layoutLines, cropRect, clampBlock, normalize, resolveLook, maxLineWidth, trackedWidth, units, placeWatermark } from "../js/layout.js";
-import { assign, nextPick, buildCaption, computeFeatures, moodOf, bestBand } from "../js/match.js";
+import { assign, nextPick, buildCaption, computeFeatures, moodOf, bestBand, groupBand } from "../js/match.js";
 import { makeZip, crc32 } from "../js/zip.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -23,8 +23,9 @@ test("断行：在逗号、顿号处断，去掉句号", () => {
   const r = layoutLines("我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗。", 1080, 1080 * 0.86, look, fake);
   assert.equal(r.lines.at(-1), "那我也是 Loss 吗");
   assert.ok(r.lines.every((x) => !/[、，。]$/.test(x)), r.lines.join(" / "));
-  const two = layoutLines("我也会记住一些事、忘掉一些事，那我也是上下文吗", 1080, 1080 * 0.86, look, fake);
-  assert.deepEqual(two.lines, ["我也会记住一些事、忘掉一些事", "那我也是上下文吗"]);
+  const two = layoutLines("我的记忆也会储存、遗忘、召回，那我也是上下文吗", 1080, 1080 * 0.86, look, fake);
+  // 字号优先：分句放不下一行时，在「也会」后再断成三行，不为了凑两行把字缩小
+  assert.deepEqual(two.lines, ["我的记忆也会", "储存、遗忘、召回", "那我也是上下文吗"]);
   assert.equal(normalize("可我们本是独一无二的。", style), "可我们本是独一无二的");
 });
 
@@ -41,6 +42,12 @@ test("句子库每句在竖图上都不超过 max_lines 行（每种字样）", 
 test("字间距：英文单词整体算一个单位", () => {
   assert.deepEqual(units("那我也是 Loss 吗"), ["那", "我", "也", "是", " Loss ", "吗"]);
   assert.equal(trackedWidth(fake(10), "我们", 2), 22);
+});
+
+test("整组统一位置：按所有照片加起来留白最多的一段", () => {
+  const busyTop = feat(0.5, 40, 30, 5), plain = feat(0.5, 10, 10, 10);
+  assert.equal(groupBand([busyTop, busyTop, plain], style), "bottom");
+  assert.equal(groupBand([plain, plain], style), "center");
 });
 
 test("署名小字在句子下方，下方放不下就放上方", () => {

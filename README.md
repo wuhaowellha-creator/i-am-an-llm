@@ -1,8 +1,8 @@
 # 我也是大模型 · I am an LLM too
 
-> 我也会记住一些事、忘掉一些事，那我也是上下文吗
+> 我的记忆也会储存、遗忘、召回，那我也是上下文吗
 
-给一组照片逐张配上「我的 X 也会……，那我也是 Y 吗」这样的句子：用大白话把人生翻译成大模型的概念，打到图上，输出抖音竖图（3:4），再附一段发帖文案。
+给一组照片逐张配上「我的 X 也会 A、B、C，那我也是 Y 吗」这样的句子：把人生翻译成大模型的概念，打到图上，输出抖音竖图（3:4），再附一段发帖文案。
 
 **两种用法：**
 
@@ -49,8 +49,8 @@ npx skills add wuhaowellha-creator/i-am-an-llm
   "aspect": "3:4",
   "look": "film",
   "items": [
-    {"image": "photos/01.jpg", "text": "我也会记住一些事、忘掉一些事，那我也是上下文吗", "crop": {"x": 0.45, "y": 0.5}},
-    {"image": "photos/06.jpg", "text": "就算参数一样，我们说出的话也不会一样", "position": "center"}
+    {"image": "photos/01.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗", "crop": {"x": 0.45, "y": 0.5}},
+    {"image": "photos/06.jpg", "text": "可就算参数一样，我们生成的也从来不是同一句话"}
   ]
 }
 ```
@@ -62,7 +62,7 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 - `look`：字样。`film` 电影（默认，宋体白字、柔和投影、淡暗带）／`hand` 手写（楷体白字）／`label` 贴纸（每行白底黑字）。也可以用 `--look` 指定
 - `aspect`：`3:4`（默认，抖音竖图 1080×1440）／`9:16`（全屏 1080×1920）／`original`（不裁）
 - `crop`：裁成竖图时保留哪一块，默认正中间
-- `position`：`auto`（默认，放在留白最多的地方）／`top`／`center`／`bottom`／`{"x": 0.5, "y": 0.3}`
+- `position`：整组的字放在同一个位置。默认 `auto`：按整组照片留白最多的一段（上／中／下）统一放；也可以在顶层写 `top`／`center`／`bottom`，或给单张写 `{"x": 0.5, "y": 0.3}` 单独调整
 - `--watermark 文字`：在句子正下方加一行小字署名（默认不加），比如 `--watermark llm.usehooo.com`
 
 字会自动避开抖音界面会挡住的顶部 12%、底部 20%，只在逗号、顿号等自然停顿处换行，去掉句末句号。完整示例见 [`examples/plan.json`](examples/plan.json)。
@@ -71,7 +71,7 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 
 [`skills/i-am-an-llm/references/lines.json`](skills/i-am-an-llm/references/lines.json)：六个主题（人生、学习、工作、爱情、亲情、友情），每句标了明暗（沉／中／亮）和对应概念的真实机制，网站和 Skill 共用这一份。
 
-句式规则：**说大白话，两句为主、最多三句**，不强求凑三个动词；前半句说的事要对得上这个概念真实的工作方式，比如「答不上来先翻笔记」是 RAG（先检索再回答）。对不上就换概念，不硬凑。详见 [`references/rules.md`](skills/i-am-an-llm/references/rules.md)。欢迎提 PR 补充句子。
+句式规则：**写真人有感觉的时刻，不写成一串技术动作**；保留「储存、遗忘、召回」这种节奏，两句还是三句看哪个好读；前半句说的事要对得上这个概念真实的工作方式，对不上就换概念，不硬凑。详见 [`references/rules.md`](skills/i-am-an-llm/references/rules.md)。欢迎提 PR 补充句子。
 
 ## 网站是怎么「自动匹配」的
 
@@ -80,7 +80,8 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 1. 在浏览器里把每张照片缩小，算平均亮度，以及上、中、下三段的纹理多少（留白多不多）
 2. 按亮度分成沉、中、亮三档，从所选主题里挑同一档的句子；同一组里概念不重复
 3. 最亮、留白最多的一张排到最后，配收尾句
-4. 字放在留白最多的那一段；随机数的种子来自照片本身，同一组照片每次配出来都一样
+4. 整组的字放在同一个位置：把所有照片上、中、下三段的留白加起来，取最多的一段；之后可以在编辑里单张拖动
+5. 随机数的种子来自照片本身，同一组照片每次配出来都一样
 
 ## 想让这组图动起来？
 

@@ -1,5 +1,5 @@
 // 断行和字号：和 skills/i-am-an-llm/scripts/overlay_text.py 的 layout_lines 是同一套规则。
-// 每个逗号分句单独一行，先求两行、最多三行；只在自然停顿处断（「，」「、」「也会」后、「也是」前）；
+// 每个逗号分句单独一行，最多三行；只在自然停顿处断（「，」「、」「也会」后、「也是」前）；
 // 放不下先缩字号；实在不行才在词中间断；行尾的逗号、顿号去掉。
 
 export const SOFT_AFTER = ["也会", "也想", "也在"];
@@ -156,12 +156,10 @@ export function layoutLines(text, shortSide, maxW, look, measure, scale = 1) {
   for (let s = base; s > minSize; s = Math.floor(s * 0.95)) sizes.push(s);
   sizes.push(minSize);
   const width = (size) => { const w0 = measure(size); return (s) => trackedWidth(w0, s, tracking * size); };
-  // 每个逗号分句单独一行；先找两行能排下的字号（放不下就缩小字号），实在不行才排三行
-  for (const limit of [...new Set([Math.min(2, maxLines), maxLines])].sort((a, b) => a - b)) {
-    for (const size of sizes) {
-      const lines = wrapClean(text, width(size), maxW);
-      if (lines && lines.length <= limit) return { size, lines: stripLineEnds(lines) };
-    }
+  // 每个逗号分句单独一行（分句太长就在顿号、「也会」后再断），不超过 max_lines 行；放不下就缩小字号
+  for (const size of sizes) {
+    const lines = wrapClean(text, width(size), maxW);
+    if (lines && lines.length <= maxLines) return { size, lines: stripLineEnds(lines) };
   }
   for (const size of sizes) {
     const lines = wrapAny(text, width(size), maxW);

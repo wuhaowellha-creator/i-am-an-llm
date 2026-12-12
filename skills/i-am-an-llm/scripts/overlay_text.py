@@ -12,14 +12,16 @@ plan.json:
     "aspect": "3:4",
     "look": "film",
     "items": [
-      {"image": "photos/a.jpg", "text": "我也会记住一些事、忘掉一些事，那我也是上下文吗"},
+      {"image": "photos/a.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗"},
       {"image": "photos/b.jpg", "text": "…", "position": "bottom"},
       {"image": "photos/c.jpg", "text": "…", "position": {"x": 0.5, "y": 0.3}, "font_scale": 1.1,
        "crop": {"x": 0.4, "y": 0.5}}
     ]
   }
 
-position: auto（默认，放在留白最多的一段）/ top / center / bottom / {"x":0~1,"y":0~1}（文字块中心）
+position: 整组统一写在 plan 顶层（默认 auto：所有图放在同一段，取整组照片留白最多的一段）；
+          单张也可以写，覆盖整组的：auto（这张自己留白最多的一段）/ top / center / bottom /
+          {"x":0~1,"y":0~1}（文字块中心）
 aspect: 3:4（默认，抖音竖图 1080x1440）/ 9:16（1080x1920）/ original（不裁，保持原图尺寸）
 crop: 裁成竖图时保留哪一块，x/y 是保留区域中心在原图上的位置（0~1），默认正中间
 字不会放进顶部 12%、底部 20%（抖音界面会挡住）。--watermark 的小字署名放在句子正下方
@@ -186,8 +188,8 @@ def tracked_width(width_of, s: str, track: float) -> float:
 
 def layout_lines(text: str, short_side: int, max_w: float, look: dict, font_path: Path, scale: float = 1.0):
     """返回 (字体, 行列表)。look 是 resolve_look() 合并好的一种字样。
-    每个逗号分句单独一行，行尾的逗号、顿号去掉。从大字号往小试，只在自然断点（逗号、顿号、「也会」后）换行：
-    先找两行排得下的字号，没有再找三行（max_lines）的；最小字号也排不下，才允许在词中间断；还不行就用最小字号多排几行。"""
+    每个逗号分句单独一行，行尾的逗号、顿号去掉。从大字号往小试，只在自然断点（逗号、顿号、「也会」后）换行、
+    不超过 max_lines 行；最小字号也排不下，才允许在词中间断；还不行就用最小字号多排几行。"""
     base = max(8, round(short_side * look["font_ratio"] * scale))
     min_size = max(8, round(short_side * look["min_font_ratio"] * scale))
     max_lines = look.get("max_lines", 2)
@@ -204,13 +206,12 @@ def layout_lines(text: str, short_side: int, max_w: float, look: dict, font_path
     def width(f):
         return lambda s: tracked_width(f.getlength, s, tracking * f.size)
 
-    # 每个逗号分句单独一行；先找两行能排下的字号（放不下就缩小字号），实在不行才排三行
-    for limit in sorted({min(2, max_lines), max_lines}):
-        for s in sizes:
-            f = fonts[s]
-            lines = wrap_clean(text, width(f), max_w)
-            if lines and len(lines) <= limit:
-                return f, strip_line_ends(lines)
+    # 每个逗号分句单独一行（分句太长就在顿号、「也会」后再断），不超过 max_lines 行；放不下就缩小字号
+    for s in sizes:
+        f = fonts[s]
+        lines = wrap_clean(text, width(f), max_w)
+        if lines and len(lines) <= max_lines:
+            return f, strip_line_ends(lines)
     for s in sizes:
         f = fonts[s]
         lines = wrap_any(text, width(f), max_w)
@@ -271,6 +272,16 @@ def pick_band(img: Image.Image, style: dict) -> str:
     e = dict(e)
     e["center"] *= style["center_bias"]  # 差不多时优先居中
     return min(("center", "bottom", "top"), key=lambda k: e[k])
+
+
+def group_band(imgs: list[Image.Image], style: dict) -> str:
+    """整组统一的位置：每张照片上、中、下三段的纹理加起来，取留白最多的一段（和网站的 groupBand 一样）。"""
+    total = {"top": 0.0, "center": 0.0, "bottom": 0.0}
+    for img in imgs:
+        for k, v in band_energy(img, style["bands"]).items():
+            total[k] += v
+    total["center"] *= style["center_bias"]
+    return min(("center", "bottom", "top"), key=lambda k: total[k])
 
 
 # ---------- 裁成竖图 ----------
@@ -450,6 +461,15 @@ def main(argv=None) -> int:
             return 2
     args.out.mkdir(parents=True, exist_ok=True)
     base = args.plan.resolve().parent
+    # 位置整组统一：plan 没写 position（或写 auto）时，按整组照片留白最多的一段放；单张写了 position 的按单张的
+    position = plan.get("position", "auto")
+    if position in (None, "auto"):
+        crops = []
+        for it in items:
+            with Image.open((base / it["image"]).resolve()) as im:
+                crops.append(crop_to_aspect(ImageOps.exif_transpose(im).convert("RGB"), aspect, style, it.get("crop")))
+        position = group_band(crops, style)
+        del crops
     width = max(2, len(str(len(items))))
     for i, it in enumerate(items, 1):
         src = (base / it["image"]).resolve()
@@ -467,7 +487,7 @@ def main(argv=None) -> int:
             print(f"警告：第 {i} 张有字体里没有的字 {''.join(miss)}，会显示成方框；换个字或用 --font 指定字体",
                   file=sys.stderr)
         with Image.open(src) as im:
-            out = render(im, text, style, font, it.get("position", "auto"),
+            out = render(im, text, style, font, it.get("position", position),
                          float(it.get("font_scale", 1.0)), watermark, aspect, it.get("crop"), look)
         ext = ".png" if src.suffix.lower() == ".png" else ".jpg"
         dst = args.out / f"{i:0{width}d}{ext}"

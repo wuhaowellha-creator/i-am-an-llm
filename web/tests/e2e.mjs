@@ -114,6 +114,8 @@ try {
     caption: document.getElementById('captionText').value,
     lastIndex: s.cards.at(-1).item.index, sizes: s.cards.map(c => [c.canvas.width, c.canvas.height]) }; })()`);
   check(s1.closing.at(-1) && s1.closing.filter(Boolean).length === 1, "收尾句只有一张，排在最后");
+  const bands = await evaluate("window.__iamllm.state.cards.map(c => c.band + '|' + (c.pos ? 'moved' : ''))");
+  check(new Set(bands).size === 1, `整组的字在同一个位置（${bands[0]}）`);
   check(new Set(s1.groups).size === s1.groups.length, "同一组里概念不重复");
   check(s1.caption.split("\n").length === 12 && s1.caption.includes("#我也是大模型的一部分"), "发帖文案 12 行、带话题");
   check(s1.sizes.every(([w, h]) => Math.abs(w / h - 0.75) < 0.01), "预览是 3:4 竖图");

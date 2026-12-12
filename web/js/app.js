@@ -1,7 +1,7 @@
 // 页面逻辑。不用任何 AI、不发任何网络请求（除了加载本站的句子库和字体）：
 // 照片读进浏览器 → 按亮度和留白配句子 → 用 canvas 打字 → 本地保存。
 import { layoutLines, cropRect, clampBlock, normalize, resolveLook, maxLineWidth, trackedWidth, units, SCRIM_STOPS, placeWatermark } from "./layout.js";
-import { assign, nextPick, buildCaption, computeFeatures, bestBand } from "./match.js";
+import { assign, nextPick, buildCaption, computeFeatures, groupBand } from "./match.js";
 import { makeZip } from "./zip.js";
 
 const MAX_SIDE = 2400; // 成品图（原图比例时）长边最多这么大
@@ -218,13 +218,14 @@ async function loadFiles(files, demo = false) {
 function rematch() {
   for (const im of state.images) im.features = featuresOf(im.src, state.aspect);
   const res = assign(state.images.map((im) => im.features), state.theme, state.data, state.salt);
+  state.band = groupBand(state.images.map((im) => im.features), state.style); // 整组字的位置统一
   state.items = res.items;
   state.cards = res.items.map((item) => ({
     img: state.images[item.index],
     item,
     text: item.candidates[item.pick].text,
     pos: null,
-    band: bestBand(state.images[item.index].features, state.style),
+    band: state.band,
     scale: 1,
     crop: { x: 0.5, y: 0.5 },
   }));
@@ -478,7 +479,7 @@ function setupEditor() {
     if (!b) return;
     const card = state.cards[state.editing];
     card.pos = null;
-    card.band = b.dataset.pos === "auto" ? bestBand(card.img.features, state.style) : b.dataset.pos;
+    card.band = b.dataset.pos === "auto" ? state.band : b.dataset.pos;
     drawEditor();
     drawCard(state.editing);
   });

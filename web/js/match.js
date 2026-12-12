@@ -78,6 +78,13 @@ export function bestBand(f, style) {
   return ["center", "bottom", "top"].reduce((a, b) => (e[b] < e[a] ? b : a));
 }
 
+/** 整组统一的位置：把每张照片上、中、下三段的纹理加起来，取留白最多的一段。所有图的字都放这一段 */
+export function groupBand(list, style) {
+  const sum = { top: 0, center: 0, bottom: 0 };
+  for (const f of list) for (const k of Object.keys(sum)) sum[k] += f.bands[k];
+  return bestBand({ bands: sum }, style);
+}
+
 /** 开阔程度：亮 + 留白多。用来挑放收尾句的那张 */
 export function openness(f) {
   const minBand = Math.min(...Object.values(f.bands));
