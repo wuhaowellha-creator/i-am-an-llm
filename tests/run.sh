@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 PY="${PYTHON:-$ROOT/.venv/bin/python}"
-"$PY" -m ruff check skills tools tests
+"$PY" -m ruff check --config tests/ruff.toml skills tools tests
 "$PY" -m pytest -q tests
 node --test web/tests/*.test.mjs
 bash tools/build_site.sh >/dev/null

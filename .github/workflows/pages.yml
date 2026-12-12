@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: "22"
       - run: python -m venv .venv && .venv/bin/pip install -q pillow fonttools brotli pytest ruff
-      - run: .venv/bin/ruff check skills tools tests
+      - run: .venv/bin/ruff check --config tests/ruff.toml skills tools tests
       - run: .venv/bin/python -m pytest -q tests
       - run: node --test web/tests/*.test.mjs
 
