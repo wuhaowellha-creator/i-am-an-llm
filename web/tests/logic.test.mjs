@@ -161,3 +161,23 @@ test("断行和 Python 版一致", () => {
   const pyOut = JSON.parse(py.stdout);
   for (const name of LOOKS) texts.forEach((t, i) => assert.deepEqual(js[name][i], pyOut[name][i], `${name}: ${t}`));
 });
+
+test("发帖文案「换一版」：第一版是经典结构，之后依次是本主题的 2 版和 20 版通用的，不重复", () => {
+  const a = assign([feat(0.2), feat(0.5), feat(0.9, 1, 1, 1)], "love", data);
+  const used = a.items.filter((x) => !x.closing).map((x) => x.candidates[x.pick]);
+  const bodies = [];
+  for (let salt = 0; salt < 23; salt++) {
+    const cap = buildCaption("love", used, data, salt).split("\n");
+    assert.ok(data.lines.some((l) => l.kind === "long" && l.themes.includes("love") && l.text === cap[0]), `第 ${salt} 版钩子`);
+    assert.ok(cap.at(-1).startsWith("#我也是大模型的一部分"));
+    assert.ok(cap.some((s) => s.includes(used[0].map)), `第 ${salt} 版有映射排比`);
+    assert.ok(!cap.some((s) => s.includes("{mapping}")));
+    bodies.push(cap.slice(2, -2).join("\n"));
+  }
+  assert.equal(new Set(bodies).size, 23);
+  assert.ok(bodies[1].includes("收敛到你") || bodies[2].includes("收敛到你"), "先出本主题的版本");
+  const back = buildCaption("love", used, data, 23).split("\n");
+  assert.ok(back.length === 12 && data.caption.opener.includes(back[2]), "换完一圈回到经典结构");
+  // 人生主题：经典 + 20 版通用
+  assert.equal(new Set(Array.from({ length: 21 }, (_, s) => buildCaption("general", used, data, s))).size, 21);
+});

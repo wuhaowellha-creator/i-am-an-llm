@@ -182,11 +182,19 @@ export function buildCaption(theme, usedLines, data, salt = 0) {
   }
   for (const fb of c.hashtags.fallback) if (tags.length < c.hashtags.fixed.length + c.hashtags.pick && !tags.includes(fb)) tags.push(fb);
 
+  const mapLine = mapping.join(c.mapping.joiner) + c.mapping.end;
+  // 「换一版」：第 0 版按 skeleton 拼（最经典的那版）；之后依次是本主题的版本、通用版本，一圈换完再回到第 0 版
+  const vs = c.versions || [];
+  const list = [null, ...vs.filter((v) => theme !== "general" && v.themes.includes(theme)), ...vs.filter((v) => v.themes.includes("general"))];
+  const version = list[salt % list.length];
+  if (version) {
+    return [hook, "", ...version.body.map((s) => (s === "{mapping}" ? mapLine : s)), "", tags.join(" ")].join("\n");
+  }
   return [
     hook,
     "",
     get("opener"),
-    mapping.join(c.mapping.joiner) + c.mapping.end,
+    mapLine,
     get("self"),
     get("runtime"),
     get("fault"),

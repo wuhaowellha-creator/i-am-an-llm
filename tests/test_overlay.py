@@ -288,3 +288,19 @@ def test_fonts_cover_library():
         cmap = TTFont(str(f)).getBestCmap()
         missing = sorted({c for c in text if not c.isspace() and ord(c) >= 0x20 and ord(c) not in cmap})
         assert not missing, f"{f.name} 缺字：{''.join(missing)}"
+
+
+def test_caption_versions():
+    """发帖文案：20 版通用 + 每个主题 2 版，每版都有且只有一处映射排比；每个主题至少 3 条长句当钩子。"""
+    data = json.loads((SKILL / "references/lines.json").read_text(encoding="utf-8"))
+    vs = data["caption"]["versions"]
+    assert sum(v["themes"] == ["general"] for v in vs) == 20
+    for th in ("study", "work", "love", "family", "friend"):
+        assert sum(v["themes"] == [th] for v in vs) == 2, th
+    assert len({v["id"] for v in vs}) == len(vs)
+    for v in vs:
+        assert v["body"].count("{mapping}") == 1, v["id"]
+        assert 4 <= len(v["body"]) <= 8, v["id"]
+    for th in data["themes"]:
+        longs = [x for x in data["lines"] if x["kind"] == "long" and th["id"] in x["themes"]]
+        assert len(longs) >= 3, th["id"]

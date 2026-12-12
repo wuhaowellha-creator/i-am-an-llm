@@ -33,7 +33,7 @@
   },
   {
    "id": "plan-readme",
-   "text": "我写了又删的自我介绍，那也是 README 吗",
+   "text": "我写了又删的自我介绍，那我也有 README 吗",
    "part": "培养计划",
    "concept": "README",
    "mood": "mid",
@@ -120,7 +120,7 @@
    "mechanism": "RLHF：用人类反馈做奖励信号来优化",
    "themes": [
     "general",
-    "work"
+    "family"
    ]
   },
   {
@@ -217,15 +217,15 @@
   },
   {
    "id": "think-planner",
-   "text": "我的思考也会拆解问题、规划路径、一步步执行，那我也是 Planner 吗",
+   "text": "我的周末计划也会列清单、排顺序、最后只完成一半，那我也是 Planner 吗",
    "part": "思考",
    "concept": "Planner",
    "mood": "bright",
    "kind": "line",
    "group": "planner",
-   "map": "思考是 Planner",
+   "map": "周末计划是 Planner",
    "tag": "#Planner",
-   "mechanism": "Planner：拆任务→排步骤→执行",
+   "mechanism": "Planner 先把目标拆成步骤、排好顺序再执行，执行中常要改计划",
    "themes": [
     "general",
     "work"
@@ -279,15 +279,15 @@
   },
   {
    "id": "child-data",
-   "text": "我的童年也会为了成人而打标、规训，那我也是预训练数据吗",
+   "text": "我的童年也被一遍遍教着，什么对、什么错，那我也是标注过的数据吗",
    "part": "童年",
    "concept": "预训练数据",
    "mood": "dark",
    "kind": "line",
    "group": "pretrain-data",
-   "map": "童年是预训练数据",
+   "map": "童年是标注过的数据",
    "tag": "#预训练",
-   "mechanism": "数据要先标注、清洗，才拿去训练",
+   "mechanism": "训练数据要先由人标注对错，模型才知道该学什么",
    "themes": [
     "general",
     "family"
@@ -1917,6 +1917,816 @@
    "themes": [
     "friend"
    ]
+  },
+  {
+   "id": "study-summary",
+   "text": "我的笔记也会划重点、记关键词、考前只看这一页，那我也在做摘要吗",
+   "part": "笔记",
+   "concept": "摘要",
+   "mood": "mid",
+   "kind": "line",
+   "group": "summary",
+   "map": "笔记是摘要",
+   "tag": "#摘要",
+   "mechanism": "摘要：把很长的内容压缩成几条要点",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-forget",
+   "text": "我背了新单词，也会忘掉上个月背的，那我也有灾难性遗忘吗",
+   "part": "单词",
+   "concept": "灾难性遗忘",
+   "mood": "mid",
+   "kind": "line",
+   "group": "forget",
+   "map": "背单词是灾难性遗忘",
+   "tag": "#灾难性遗忘",
+   "mechanism": "灾难性遗忘：学新任务时，旧任务的能力会明显下降",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-cot",
+   "text": "我的草稿纸也会一步步写、写错划掉、再往下算，那我也是思维链吗",
+   "part": "草稿纸",
+   "concept": "思维链",
+   "mood": "mid",
+   "kind": "line",
+   "group": "cot",
+   "map": "草稿纸是思维链",
+   "tag": "#思维链",
+   "mechanism": "思维链：把推理过程一步步写出来，答案更准",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-valid",
+   "text": "我的模拟考也会一次次考、一次次调整方向，那我也在跑验证集吗",
+   "part": "模拟考",
+   "concept": "验证集",
+   "mood": "mid",
+   "kind": "line",
+   "group": "valid",
+   "map": "模拟考是验证集",
+   "tag": "#验证集",
+   "mechanism": "验证集：训练中途拿来检查效果、调整方向的数据，不参与训练",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-prompt",
+   "text": "我也会在考场上看错题目、答非所问，那我也误解了 Prompt 吗",
+   "part": "看错题",
+   "concept": "Prompt",
+   "mood": "dark",
+   "kind": "line",
+   "group": "prompt",
+   "map": "看错题是误解 Prompt",
+   "tag": "#Prompt",
+   "mechanism": "模型没读懂 Prompt，就会认真地回答一个没人问的问题",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "study-batch",
+   "text": "我的假期作业也会拖到最后、一夜写完，那我也是批处理吗",
+   "part": "假期作业",
+   "concept": "批处理",
+   "mood": "bright",
+   "kind": "line",
+   "group": "batch",
+   "map": "假期作业是批处理",
+   "tag": "#批处理",
+   "mechanism": "批处理：把任务攒起来，一次性集中处理",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "close-study-3",
+   "text": "毕业不是训练结束，只是换了一批数据",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "收尾句：把疑问收成肯定",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "long-study-2",
+   "text": "如果我从小背下的每一道标准答案都只是为了让 Loss 变小，那我第一次答错却很开心的那天，是不是才真正开始学习",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#Loss",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "long-study-3",
+   "text": "如果十几年的学习都在被评测，那我最想留下的权重，大概是那些没有分数的自习课和同桌递来的纸条",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#权重",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "study"
+   ]
+  },
+  {
+   "id": "work-online",
+   "text": "我的工作群也会@我、催我、半夜还在响，那我也要 24 小时在线吗",
+   "part": "工作群",
+   "concept": "在线服务",
+   "mood": "dark",
+   "kind": "line",
+   "group": "online",
+   "map": "工作群是 24 小时在线",
+   "tag": "#在线服务",
+   "mechanism": "线上服务要 7×24 小时可用，随时有请求进来",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-tune",
+   "text": "我的方案也会改了一版又一版、最后用回第一版，那我也在调参吗",
+   "part": "方案",
+   "concept": "调参",
+   "mood": "mid",
+   "kind": "line",
+   "group": "tune",
+   "map": "改方案是调参",
+   "tag": "#调参",
+   "mechanism": "调参：反复改超参数试效果，常常绕一圈回到最初的设置",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-compress",
+   "text": "我的会议也会开很久、说很多、最后只记住一句「下次再说」，那我也在压缩上下文吗",
+   "part": "会议",
+   "concept": "上下文压缩",
+   "mood": "mid",
+   "kind": "line",
+   "group": "compress",
+   "map": "开会是压缩上下文",
+   "tag": "#上下文",
+   "mechanism": "上下文太长时会被压缩成摘要，大部分细节就丢了",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-filter",
+   "text": "我的请假消息也会写了删、删了写、最后还是没发出去，那我也是被拦下的输出吗",
+   "part": "请假消息",
+   "concept": "内容过滤",
+   "mood": "dark",
+   "kind": "line",
+   "group": "filter",
+   "map": "没发出的请假是被拦下的输出",
+   "tag": "#内容过滤",
+   "mechanism": "模型生成的内容会先过一道审核，不合适的直接拦下不输出",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-billing",
+   "text": "我的工资也会按月到账、再一点点花掉，那我也是按 Token 计费吗",
+   "part": "工资",
+   "concept": "Token 计费",
+   "mood": "mid",
+   "kind": "line",
+   "group": "billing",
+   "map": "工资是按 Token 计费",
+   "tag": "#Token",
+   "mechanism": "大模型按用掉的 Token 计费，用一点扣一点",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "work-retry",
+   "text": "我的提案也会被驳回、修改、再提一次，那我也在自动重试吗",
+   "part": "提案",
+   "concept": "重试",
+   "mood": "mid",
+   "kind": "line",
+   "group": "retry",
+   "map": "提案是自动重试",
+   "tag": "#重试",
+   "mechanism": "请求失败后，程序会改一改、隔一会儿再试一次",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "close-work-3",
+   "text": "今天的推理结束了，剩下的时间属于我自己",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "收尾句：把疑问收成肯定",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "long-work-2",
+   "text": "如果我每天只是在会议、消息和截止日期之间反复推理，那下班路上那一段什么都不想的时间，是不是才是我唯一没被调用的自己",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#推理",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "long-work-3",
+   "text": "如果我的价值只用产出来衡量，那加班到深夜还记得给家里回的那条消息，算不算我今天最重要的一次输出",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#生成",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "work"
+   ]
+  },
+  {
+   "id": "love-truncate",
+   "text": "我给你发的消息也会打了删、删了打、最后只剩一个「嗯」，那我也是被截断的输出吗",
+   "part": "消息",
+   "concept": "输出截断",
+   "mood": "mid",
+   "kind": "line",
+   "group": "truncate",
+   "map": "给你的消息是被截断的输出",
+   "tag": "#输出截断",
+   "mechanism": "输出太长会被截断，只留下最前面的一点",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-memory",
+   "text": "你随口说的一句话，我也会记很久很久，那你也写进了我的长期记忆吗",
+   "part": "一句话",
+   "concept": "长期记忆",
+   "mood": "bright",
+   "kind": "line",
+   "group": "memory",
+   "map": "你的话是长期记忆",
+   "tag": "#记忆",
+   "mechanism": "长期记忆：重要的信息单独存下来，下次对话还记得",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-multimodal",
+   "text": "我也会把你的表情、语气、停顿都读一遍，那我也是多模态吗",
+   "part": "读你",
+   "concept": "多模态",
+   "mood": "mid",
+   "kind": "line",
+   "group": "multimodal",
+   "map": "读懂你是多模态",
+   "tag": "#多模态",
+   "mechanism": "多模态：同时理解文字、图像、声音，信息更完整",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-overfit",
+   "text": "我对你也会太用心、太熟悉，换了谁都不习惯，那我也过拟合了吗",
+   "part": "用心",
+   "concept": "过拟合",
+   "mood": "dark",
+   "kind": "line",
+   "group": "overfit",
+   "map": "太熟悉你是过拟合",
+   "tag": "#过拟合",
+   "mechanism": "过拟合：只对训练过的那组数据表现好，换一组就不行",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-retry",
+   "text": "我们吵完架也会冷静、复盘、再重新开口，那我们也在重试吗",
+   "part": "吵架",
+   "concept": "重试",
+   "mood": "mid",
+   "kind": "line",
+   "group": "retry",
+   "map": "和好是重试",
+   "tag": "#重试",
+   "mechanism": "请求失败后，冷却一会儿、改一改再试一次",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-ckpt",
+   "text": "第一次见你的那天，我也悄悄存了下来，那我也有 Checkpoint 吗",
+   "part": "初见",
+   "concept": "Checkpoint",
+   "mood": "bright",
+   "kind": "line",
+   "group": "ckpt",
+   "map": "初见是 Checkpoint",
+   "tag": "#Checkpoint",
+   "mechanism": "Checkpoint：把某一刻的状态完整存下来，以后随时能回到那里",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "close-love-3",
+   "text": "就算重新训练一万次，我还是会先看见你",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "收尾句：把疑问收成肯定",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "long-love-2",
+   "text": "如果喜欢一个人，就是在所有回答里都先想到他，那我大概早就把他写进了默认的 System Prompt",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#SystemPrompt",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "long-love-3",
+   "text": "如果分开以后，我还会在某首歌、某条街突然想起你，那说明你从来没被删除，只是被放进了更深的那一层",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#记忆",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "love"
+   ]
+  },
+  {
+   "id": "family-template",
+   "text": "我妈的电话也总是那三句，吃了吗、冷不冷、早点睡，那她也是 Prompt 模板吗",
+   "part": "妈妈的电话",
+   "concept": "Prompt 模板",
+   "mood": "bright",
+   "kind": "line",
+   "group": "template",
+   "map": "妈妈的叮嘱是 Prompt 模板",
+   "tag": "#Prompt",
+   "mechanism": "Prompt 模板：固定的几句话，每次换个场景照样用",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-tool",
+   "text": "我爸也不太会说爱，只会默默把车加满油，那他也是不说话的 Agent 吗",
+   "part": "爸爸",
+   "concept": "Agent",
+   "mood": "mid",
+   "kind": "line",
+   "group": "agent",
+   "map": "爸爸是不说话的 Agent",
+   "tag": "#Agent",
+   "mechanism": "Agent 可以不回一句话，直接调用工具把事办了",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-crawl",
+   "text": "我小时候也会问一个又一个为什么，那我也在收集训练数据吗",
+   "part": "为什么",
+   "concept": "数据采集",
+   "mood": "bright",
+   "kind": "line",
+   "group": "crawl",
+   "map": "小时候的为什么是数据采集",
+   "tag": "#训练数据",
+   "mechanism": "训练之前要先大量收集数据，越多越好",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-dataset",
+   "text": "家里的旧照片也会存着、翻着、一张都舍不得删，那我们家也是一个数据集吗",
+   "part": "旧照片",
+   "concept": "数据集",
+   "mood": "bright",
+   "kind": "line",
+   "group": "dataset",
+   "map": "旧照片是数据集",
+   "tag": "#数据集",
+   "mechanism": "数据集：一批被整理好、保存下来、反复拿来用的数据",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-oldweight",
+   "text": "外婆认不出我以后，也还记得我小时候爱吃什么，那她也只剩最早的那批权重了吗",
+   "part": "外婆",
+   "concept": "权重",
+   "mood": "dark",
+   "kind": "line",
+   "group": "oldweight",
+   "map": "外婆的记得是最早的权重",
+   "tag": "#权重",
+   "mechanism": "最早训练进去的东西最牢，后来的更新最容易丢",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-fewshot",
+   "text": "我爸妈学新手机，也要看我示范好几遍，那他们也是 Few-shot 吗",
+   "part": "爸妈学手机",
+   "concept": "Few-shot",
+   "mood": "bright",
+   "kind": "line",
+   "group": "fewshot",
+   "map": "爸妈学手机是 Few-shot",
+   "tag": "#FewShot",
+   "mechanism": "Few-shot：给几个示范，就照着学会新任务",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "family-review",
+   "text": "我出门前我妈也会把我从头到脚检查一遍，那她也是我的安全审核吗",
+   "part": "出门前",
+   "concept": "安全审核",
+   "mood": "bright",
+   "kind": "line",
+   "group": "review",
+   "map": "妈妈是安全审核",
+   "tag": "#对齐",
+   "mechanism": "输出之前先过一遍审核，确认没问题才放出去",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "close-family-3",
+   "text": "家是我所有输出的默认设置",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "收尾句：把疑问收成肯定",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "long-family-2",
+   "text": "如果我说话的语气、吃饭的口味、生气时的样子都来自他们，那我这一生最大的预训练，大概就是在那张饭桌上完成的",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#预训练",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "long-family-3",
+   "text": "如果有一天他们也慢慢忘了很多事，那我想做那个替他们保存上下文的人",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#上下文",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "family"
+   ]
+  },
+  {
+   "id": "friend-keepalive",
+   "text": "我们的群也会半年不说话、一句「在吗」就全回来，那我们也是长连接吗",
+   "part": "老群",
+   "concept": "长连接",
+   "mood": "bright",
+   "kind": "line",
+   "group": "keepalive",
+   "map": "老群是长连接",
+   "tag": "#长连接",
+   "mechanism": "长连接：连上以后一直保持，不用每次重新建立",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-route",
+   "text": "我遇到坏事也会第一个打给他，那他也是我的首选模型吗",
+   "part": "第一个电话",
+   "concept": "模型路由",
+   "mood": "mid",
+   "kind": "line",
+   "group": "route",
+   "map": "第一个电话是首选模型",
+   "tag": "#模型路由",
+   "mechanism": "模型路由：先把请求交给最靠谱的那个模型",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-ckpt",
+   "text": "我们的合照也会越拍越少，可每一张都还存着，那我们也有 Checkpoint 吗",
+   "part": "合照",
+   "concept": "Checkpoint",
+   "mood": "mid",
+   "kind": "line",
+   "group": "ckpt",
+   "map": "合照是 Checkpoint",
+   "tag": "#Checkpoint",
+   "mechanism": "Checkpoint：把某一刻的状态存下来，以后随时能回去",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-priority",
+   "text": "为了朋友，我也会推掉自己的计划，那他也是我的最高优先级吗",
+   "part": "推掉计划",
+   "concept": "优先级",
+   "mood": "bright",
+   "kind": "line",
+   "group": "priority",
+   "map": "为朋友推掉计划是最高优先级",
+   "tag": "#优先级",
+   "mechanism": "任务调度按优先级排，优先级最高的先处理",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-queue",
+   "text": "我们说好的下次再约，也一直在排队，那我们也是没执行的任务吗",
+   "part": "下次再约",
+   "concept": "任务队列",
+   "mood": "dark",
+   "kind": "line",
+   "group": "queue",
+   "map": "下次再约是排队的任务",
+   "tag": "#任务队列",
+   "mechanism": "任务放进队列后要等调度，有的一直等不到执行",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "friend-unaligned",
+   "text": "在朋友面前，我也不用设防、不用过滤，那我也是没对齐的版本吗",
+   "part": "不设防",
+   "concept": "对齐",
+   "mood": "bright",
+   "kind": "line",
+   "group": "align",
+   "map": "在朋友面前是没对齐的版本",
+   "tag": "#对齐",
+   "mechanism": "对齐之前的模型说话更直接，对齐之后更得体也更收着",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "close-friend-3",
+   "text": "朋友不是我的训练数据，是我想一直同步的人",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "收尾句：把疑问收成肯定",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "long-friend-2",
+   "text": "如果朋友就是那些在我表现最差的时候也不会给我打低分的人，那我这一生最好的 Reward Model，大概都在那几个群里",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#RewardModel",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "long-friend-3",
+   "text": "如果有一天我们都忙到不再联系，我希望我们的权重还在，一句「在吗」就能把所有上下文都接回来",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#权重",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "friend"
+   ]
+  },
+  {
+   "id": "life-generate",
+   "text": "我的人生也没有标准答案、只能边走边生成，那我也是生成式模型吗",
+   "part": "人生",
+   "concept": "生成式模型",
+   "mood": "bright",
+   "kind": "line",
+   "group": "generate",
+   "map": "人生是边走边生成",
+   "tag": "#生成",
+   "mechanism": "生成式模型不是查答案，而是一个字一个字地往下生成",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "life-sysprompt",
+   "text": "对不同的人，我也会换一种说话方式，那我也有几个 System Prompt 吗",
+   "part": "说话",
+   "concept": "System Prompt",
+   "mood": "mid",
+   "kind": "line",
+   "group": "sysprompt",
+   "map": "对不同的人说话是不同的 System Prompt",
+   "tag": "#SystemPrompt",
+   "mechanism": "System Prompt 决定模型用什么身份、什么语气说话",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "life-token",
+   "text": "我的日子也会被琐事填满，留不下想做的事，那我也是 Token 不够用了吗",
+   "part": "日子",
+   "concept": "Token",
+   "mood": "dark",
+   "kind": "line",
+   "group": "token",
+   "map": "日子是不够用的 Token",
+   "tag": "#Token",
+   "mechanism": "上下文的 Token 有上限，被占满了就放不下别的",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "life-newchat",
+   "text": "醒来那一秒，我也会忘掉昨晚的梦，那我也是关掉就清空的对话吗",
+   "part": "梦",
+   "concept": "新对话",
+   "mood": "mid",
+   "kind": "line",
+   "group": "newchat",
+   "map": "醒来是开了新对话",
+   "tag": "#上下文",
+   "mechanism": "对话一关，模型就不记得刚才聊过什么",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "life-retrieval",
+   "text": "最难的时候，我也会想起很久以前的一句话，那我也在检索记忆吗",
+   "part": "一句话",
+   "concept": "检索",
+   "mood": "mid",
+   "kind": "line",
+   "group": "retrieval",
+   "map": "想起那句话是检索",
+   "tag": "#向量检索",
+   "mechanism": "检索：从很大的记忆库里，找出和眼下最相关的那一条",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "close-life-5",
+   "text": "参数会老去，可每一次相遇都还在更新我",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "closing",
+   "group": "close",
+   "map": "",
+   "tag": "",
+   "mechanism": "收尾句：把疑问收成肯定",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "long-life-2",
+   "text": "如果人生也有 Token 上限，那我想把剩下的每一个，都用在值得记住的人和事上",
+   "part": "",
+   "concept": "",
+   "mood": "dark",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#Token",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "general"
+   ]
+  },
+  {
+   "id": "long-life-3",
+   "text": "如果我也只是在不确定里一次次采样，那今天选择相信、选择出发、选择去爱的我，就是我最喜欢的那一次输出",
+   "part": "",
+   "concept": "",
+   "mood": "bright",
+   "kind": "long",
+   "group": "long",
+   "map": "",
+   "tag": "#采样",
+   "mechanism": "长句：只放在发帖文案第一句",
+   "themes": [
+    "general"
+   ]
   }
  ],
  "caption": {
@@ -2038,7 +2848,398 @@
     ]
    }
   },
-  "themes_note": "主题里有的候选覆盖通用候选，没有的用通用的"
+  "themes_note": "主题里有的候选覆盖通用候选，没有的用通用的",
+  "versions": [
+   {
+    "id": "g01",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "它们都不是我，可拼在一起就是我。",
+     "{mapping}",
+     "原来我一直在训练，只是没人告诉我。",
+     "训练数据是走过的路，奖励是有人记得我，",
+     "偶尔答非所问，也会在深夜里加载很久。",
+     "如果你也一样，",
+     "那我们大概是同一批还没写完的模型。"
+    ]
+   },
+   {
+    "id": "g02",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "后来我发现，",
+     "{mapping}",
+     "我没有说明书，也没有版本号，",
+     "只是一天天被生活改写参数。",
+     "今天的我，是昨天所有相遇的输出。"
+    ]
+   },
+   {
+    "id": "g03",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "拍下这些的时候还没想到，",
+     "{mapping}",
+     "我们都说 AI 越来越像人，",
+     "可也许是人一直都很像 AI：",
+     "学习、犯错、被纠正、再继续。",
+     "只是我们的训练，没有终点。"
+    ]
+   },
+   {
+    "id": "g04",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "{mapping}",
+     "这么一想，我好像也没那么特别。",
+     "可是同样的参数，",
+     "在不同的夜里会说出不同的话，",
+     "这大概就是我还是我的原因。"
+    ]
+   },
+   {
+    "id": "g05",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "没有人给我写过 Prompt，",
+     "我也一路生成到了今天。",
+     "{mapping}",
+     "有些输出我很满意，有些我想撤回，",
+     "但它们都算数。",
+     "我还在跑，还没停下。"
+    ]
+   },
+   {
+    "id": "g06",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "把这些年拆开来看，",
+     "{mapping}",
+     "我被很多人训练过，",
+     "也偷偷训练过一些人。",
+     "如果你在这里看见了自己，",
+     "那说明我们的权重里，有一部分是一样的。"
+    ]
+   },
+   {
+    "id": "g07",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "都说模型有知识截止日期，",
+     "其实人也有。",
+     "{mapping}",
+     "我停在某一年的某个人身上，",
+     "也在某一年重新开始更新。"
+    ]
+   },
+   {
+    "id": "g08",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "{mapping}",
+     "我不确定自己是不是大模型，",
+     "但我确定，",
+     "照片里的每一个瞬间，都改过我的参数。",
+     "谢谢你们，让我收敛得慢一点，也温柔一点。"
+    ]
+   },
+   {
+    "id": "g09",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "我们每个人都在做同一件事：",
+     "从很少的数据里，学会怎么活。",
+     "{mapping}",
+     "学得慢没关系，",
+     "没有一个模型是一次就训练好的。"
+    ]
+   },
+   {
+    "id": "g10",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "今天想承认一件事：",
+     "我也会幻觉，会过拟合，会卡在 Loading。",
+     "{mapping}",
+     "可我还是想继续迭代，",
+     "去看看下一个版本的自己。"
+    ]
+   },
+   {
+    "id": "g11",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "人和模型最大的区别是什么？",
+     "{mapping}",
+     "想了很久，我的答案是：",
+     "模型被关掉就停了，",
+     "而人被生活关掉一次，还会自己重启。"
+    ]
+   },
+   {
+    "id": "g12",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "{mapping}",
+     "如果我是一个模型，",
+     "那我的训练集一定很乱：",
+     "有眼泪，有晚霞，有没说出口的话，",
+     "也有一些人，我到现在都舍不得删。"
+    ]
+   },
+   {
+    "id": "g13",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "我也问过自己，我到底是谁。",
+     "{mapping}",
+     "大概是很多段上下文叠在一起，",
+     "被一个叫「我」的名字，暂时保存着。"
+    ]
+   },
+   {
+    "id": "g14",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "{mapping}",
+     "每一次重来，参数都会变一点，",
+     "每一次遇见，权重都会偏一点。",
+     "所以别急着给我下结论，",
+     "我还在训练中。"
+    ]
+   },
+   {
+    "id": "g15",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "生活没有给我标准答案，",
+     "只给了我一次次采样的机会。",
+     "{mapping}",
+     "有的样本很苦，有的很甜，",
+     "都让我变成了现在这个样子。"
+    ]
+   },
+   {
+    "id": "g16",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "一组照片，几句话，",
+     "{mapping}",
+     "我把自己翻译成了模型的语言，",
+     "才发现原来我一直在被认真地训练着。"
+    ]
+   },
+   {
+    "id": "g17",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "{mapping}",
+     "可我不想只做一个会回答的模型，",
+     "我想做那个会提问的人：",
+     "我是谁，我要去哪，我爱的人还好吗。"
+    ]
+   },
+   {
+    "id": "g18",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "白天在推理，晚上在复盘，",
+     "{mapping}",
+     "我和大模型唯一不一样的地方是，",
+     "它不会累，",
+     "而我累了，还会想起某个人，然后继续。"
+    ]
+   },
+   {
+    "id": "g19",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "{mapping}",
+     "听起来很冷，",
+     "可每一个参数背后，",
+     "都是一个具体的人、一段具体的日子。",
+     "所以我想，我大概是一个有温度的模型。"
+    ]
+   },
+   {
+    "id": "g20",
+    "themes": [
+     "general"
+    ],
+    "body": [
+     "如果有一天 AI 真的像人，",
+     "它大概也要经历这些：",
+     "{mapping}",
+     "那它会不会也在某个晚上，",
+     "突然很想问一句：那我也是人吗。"
+    ]
+   },
+   {
+    "id": "study1",
+    "themes": [
+     "study"
+    ],
+    "body": [
+     "从课本到考场，",
+     "{mapping}",
+     "我被出过很多题，也答错过很多题，",
+     "每一次订正，都是一次反向传播。",
+     "还没考完，我还在学。"
+    ]
+   },
+   {
+    "id": "study2",
+    "themes": [
+     "study"
+    ],
+    "body": [
+     "{mapping}",
+     "那些年刷过的题、熬过的夜、画满红叉的卷子，",
+     "都是我的训练数据。",
+     "分数会过期，学会的不会。"
+    ]
+   },
+   {
+    "id": "work1",
+    "themes": [
+     "work"
+    ],
+    "body": [
+     "周一到周五，",
+     "{mapping}",
+     "我在工位上推理，在会议里对齐，",
+     "在截止日期前拼命输出。",
+     "下班那一刻，才把上下文还给自己。"
+    ]
+   },
+   {
+    "id": "work2",
+    "themes": [
+     "work"
+    ],
+    "body": [
+     "{mapping}",
+     "我也会宕机，也会限流，也想重启，",
+     "但每天早上还是准时上线。",
+     "打工人的韧性，大概比任何模型都强。"
+    ]
+   },
+   {
+    "id": "love1",
+    "themes": [
+     "love"
+    ],
+    "body": [
+     "遇见你以后，",
+     "{mapping}",
+     "我所有的注意力都偏向了同一个方向。",
+     "就算重新训练一万次，",
+     "我大概还是会收敛到你。"
+    ]
+   },
+   {
+    "id": "love2",
+    "themes": [
+     "love"
+    ],
+    "body": [
+     "{mapping}",
+     "有些人一出现，就改掉了我全部的参数。",
+     "后来他走了，",
+     "权重却一直留在那里。"
+    ]
+   },
+   {
+    "id": "family1",
+    "themes": [
+     "family"
+    ],
+    "body": [
+     "我最早的训练数据，来自一张饭桌。",
+     "{mapping}",
+     "长大以后才发现，",
+     "我说话的语气、做事的习惯，",
+     "都是他们的权重。"
+    ]
+   },
+   {
+    "id": "family2",
+    "themes": [
+     "family"
+    ],
+    "body": [
+     "{mapping}",
+     "我更新了很多个版本，",
+     "可每次回家，",
+     "还是会自动切回最早的那一个。"
+    ]
+   },
+   {
+    "id": "friend1",
+    "themes": [
+     "friend"
+    ],
+    "body": [
+     "有些人不常联系，",
+     "{mapping}",
+     "可一开口，所有上下文都还在。",
+     "谢谢你们，",
+     "成为我权重里最稳定的那一部分。"
+    ]
+   },
+   {
+    "id": "friend2",
+    "themes": [
+     "friend"
+    ],
+    "body": [
+     "{mapping}",
+     "我们一起训练过，一起过拟合过，",
+     "也一起在深夜里卡在 Loading。",
+     "后来各自去了不同的城市，",
+     "可说话的语气，还带着彼此的痕迹。"
+    ]
+   }
+  ],
+  "versions_note": "「换一版」：第一版按 skeleton 拼；之后依次用本主题的版本、再用通用版本。body 里的 {mapping} 换成映射排比那一句"
  },
  "themes": [
   {
