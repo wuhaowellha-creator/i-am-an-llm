@@ -21,10 +21,10 @@ const feat = (brightness, top = 10, center = 10, bottom = 10) => ({ brightness, 
 
 test("断行：在逗号、顿号处断，去掉句号", () => {
   const r = layoutLines("我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗。", 1080, 1080 * 0.86, look, fake);
-  for (const [a, b] of r.lines.slice(0, -1).map((x, i) => [x, r.lines[i + 1]])) {
-    assert.ok(/[、，]$|也会$/.test(a) || b.startsWith("也是"), r.lines.join(" / "));
-  }
-  assert.ok(!r.lines.at(-1).endsWith("。"));
+  assert.equal(r.lines.at(-1), "那我也是 Loss 吗");
+  assert.ok(r.lines.every((x) => !/[、，。]$/.test(x)), r.lines.join(" / "));
+  const two = layoutLines("我也会记住一些事、忘掉一些事，那我也是上下文吗", 1080, 1080 * 0.86, look, fake);
+  assert.deepEqual(two.lines, ["我也会记住一些事、忘掉一些事", "那我也是上下文吗"]);
   assert.equal(normalize("可我们本是独一无二的。", style), "可我们本是独一无二的");
 });
 

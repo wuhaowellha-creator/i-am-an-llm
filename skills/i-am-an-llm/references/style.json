@@ -8,7 +8,7 @@
    "font_family": "IAmLLM Serif",
    "font_file": "IAmLLMSerif.ttf",
    "web_font": "IAmLLMSerif.woff2",
-   "font_ratio": 0.052,
+   "font_ratio": 0.056,
    "max_width": 0.76,
    "min_font_ratio": 0.04,
    "line_height": 1.72,
@@ -68,10 +68,10 @@
  },
  "center_bias": 0.9,
  "watermark": {
-  "text": "api.usehooo.com",
-  "ratio": 0.019,
+  "text": "llm.usehooo.com",
+  "ratio": 0.022,
   "tracking": 0.12,
-  "opacity": 0.75,
+  "opacity": 0.85,
   "gap": 1.1,
   "note": "署名小字放在文字块正下方（放不下就放上方），不压住句子"
  },

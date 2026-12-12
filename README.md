@@ -1,12 +1,12 @@
 # 我也是大模型 · I am an LLM too
 
-> 我的记忆也会储存、遗忘、召回，那我也是上下文吗
+> 我也会记住一些事、忘掉一些事，那我也是上下文吗
 
-给一组照片逐张配上「我的 X 也会 A、B、C，那我也是 Y 吗」这样的句子：把人生翻译成大模型的概念，打到图上，输出抖音竖图（3:4），再附一段发帖文案。
+给一组照片逐张配上「我的 X 也会……，那我也是 Y 吗」这样的句子：用大白话把人生翻译成大模型的概念，打到图上，输出抖音竖图（3:4），再附一段发帖文案。
 
 **两种用法：**
 
-- 🌐 **网站**（不用装任何东西）：<https://llm.usehooo.com> —— 选照片，自动配好句子，可以改字、拖动文字和画面，一键保存。**不用 AI，照片不上传**，全程在你的手机或电脑上处理。
+- 🌐 **网站**（不用装任何东西）：<https://llm.usehooo.com> —— 选照片，自动配好句子，可以改字、拖动文字和画面，一键保存。**照片不上传**，全程在你的手机或电脑上处理。
 - 🤖 **Agent Skill**：装进 Claude Code、Codex、Cursor 等 AI 助手，把照片丢给它，它会看图配句、打字、写文案。
 
 | | | | |
@@ -42,15 +42,15 @@ npx skills add wuhaowellha-creator/i-am-an-llm
 
 ## 只用打字脚本
 
-不用 AI 助手，也可以自己写一个 `plan.json` 直接打字：
+不装 Skill，也可以自己写一个 `plan.json` 直接打字：
 
 ```json
 {
   "aspect": "3:4",
   "look": "film",
   "items": [
-    {"image": "photos/01.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗", "crop": {"x": 0.45, "y": 0.5}},
-    {"image": "photos/06.jpg", "text": "可就算参数一样，我们生成的也从来不是同一句话", "position": "center"}
+    {"image": "photos/01.jpg", "text": "我也会记住一些事、忘掉一些事，那我也是上下文吗", "crop": {"x": 0.45, "y": 0.5}},
+    {"image": "photos/06.jpg", "text": "就算参数一样，我们说出的话也不会一样", "position": "center"}
   ]
 }
 ```
@@ -63,7 +63,7 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 - `aspect`：`3:4`（默认，抖音竖图 1080×1440）／`9:16`（全屏 1080×1920）／`original`（不裁）
 - `crop`：裁成竖图时保留哪一块，默认正中间
 - `position`：`auto`（默认，放在留白最多的地方）／`top`／`center`／`bottom`／`{"x": 0.5, "y": 0.3}`
-- `--watermark 文字`：在句子正下方加一行小字署名（默认不加）
+- `--watermark 文字`：在句子正下方加一行小字署名（默认不加），比如 `--watermark llm.usehooo.com`
 
 字会自动避开抖音界面会挡住的顶部 12%、底部 20%，只在逗号、顿号等自然停顿处换行，去掉句末句号。完整示例见 [`examples/plan.json`](examples/plan.json)。
 
@@ -71,11 +71,11 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 
 [`skills/i-am-an-llm/references/lines.json`](skills/i-am-an-llm/references/lines.json)：六个主题（人生、学习、工作、爱情、亲情、友情），每句标了明暗（沉／中／亮）和对应概念的真实机制，网站和 Skill 共用这一份。
 
-句式规则：**三个动词必须对得上这个概念真实的工作方式**。比如 RAG 是「切分、索引、检索、重组」，Attention 是「分配、聚焦、转移」。对不上就换概念，不硬凑。详见 [`references/rules.md`](skills/i-am-an-llm/references/rules.md)。欢迎提 PR 补充句子。
+句式规则：**说大白话，两句为主、最多三句**，不强求凑三个动词；前半句说的事要对得上这个概念真实的工作方式，比如「答不上来先翻笔记」是 RAG（先检索再回答）。对不上就换概念，不硬凑。详见 [`references/rules.md`](skills/i-am-an-llm/references/rules.md)。欢迎提 PR 补充句子。
 
 ## 网站是怎么「自动匹配」的
 
-不用 AI，全是固定规则：
+全是固定规则：
 
 1. 在浏览器里把每张照片缩小，算平均亮度，以及上、中、下三段的纹理多少（留白多不多）
 2. 按亮度分成沉、中、亮三档，从所选主题里挑同一档的句子；同一组里概念不重复

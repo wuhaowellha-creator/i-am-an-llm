@@ -5,7 +5,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PY="${PYTHON:-$ROOT/.venv/bin/python}"
 rm -rf "$ROOT/examples/output"
-"$PY" "$ROOT/skills/i-am-an-llm/scripts/overlay_text.py" "$ROOT/examples/plan.json" --out "$ROOT/examples/output" --watermark api.usehooo.com
+"$PY" "$ROOT/skills/i-am-an-llm/scripts/overlay_text.py" "$ROOT/examples/plan.json" --out "$ROOT/examples/output" --watermark llm.usehooo.com
 # 三种字样对比：同一张照片、同一句话
 "$PY" - "$ROOT" <<'PY'
 import json, subprocess, sys, tempfile
@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory() as tmp:
         p.write_text(json.dumps({"aspect": plan["aspect"], "look": look, "items": [{**item, "image": str(root / "examples" / item["image"])}]},
                                 ensure_ascii=False), encoding="utf-8")
         subprocess.run([sys.executable, str(root / "skills/i-am-an-llm/scripts/overlay_text.py"), str(p), "--out", f"{tmp}/{look}",
-                        "--watermark", "api.usehooo.com"], check=True, stdout=subprocess.DEVNULL)
+                        "--watermark", "llm.usehooo.com"], check=True, stdout=subprocess.DEVNULL)
         out = root / "examples/looks"
         out.mkdir(exist_ok=True)
         (Path(tmp) / look / "01.jpg").replace(out / f"{look}.jpg")

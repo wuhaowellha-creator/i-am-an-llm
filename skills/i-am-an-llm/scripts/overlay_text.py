@@ -12,7 +12,7 @@ plan.json:
     "aspect": "3:4",
     "look": "film",
     "items": [
-      {"image": "photos/a.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗"},
+      {"image": "photos/a.jpg", "text": "我也会记住一些事、忘掉一些事，那我也是上下文吗"},
       {"image": "photos/b.jpg", "text": "…", "position": "bottom"},
       {"image": "photos/c.jpg", "text": "…", "position": {"x": 0.5, "y": 0.3}, "font_scale": 1.1,
        "crop": {"x": 0.4, "y": 0.5}}
@@ -186,8 +186,8 @@ def tracked_width(width_of, s: str, track: float) -> float:
 
 def layout_lines(text: str, short_side: int, max_w: float, look: dict, font_path: Path, scale: float = 1.0):
     """返回 (字体, 行列表)。look 是 resolve_look() 合并好的一种字样。
-    第一轮从大字号往小试，只接受在自然断点（逗号、顿号、「也会」后）换行、不超过 max_lines 行的排法；
-    最小字号也排不下，第二轮才允许在词中间断；还不行就用最小字号多排几行。"""
+    每个逗号分句单独一行，行尾的逗号、顿号去掉。从大字号往小试，只在自然断点（逗号、顿号、「也会」后）换行：
+    先找两行排得下的字号，没有再找三行（max_lines）的；最小字号也排不下，才允许在词中间断；还不行就用最小字号多排几行。"""
     base = max(8, round(short_side * look["font_ratio"] * scale))
     min_size = max(8, round(short_side * look["min_font_ratio"] * scale))
     max_lines = look.get("max_lines", 2)
@@ -204,21 +204,28 @@ def layout_lines(text: str, short_side: int, max_w: float, look: dict, font_path
     def width(f):
         return lambda s: tracked_width(f.getlength, s, tracking * f.size)
 
-    for s in sizes:
-        f = fonts[s]
-        w = width(f)
-        if w(text) <= max_w:
-            return f, [text]
-        lines = wrap_clean(text, w, max_w)
-        if lines and len(lines) <= max_lines:
-            return f, lines
+    # 每个逗号分句单独一行；先找两行能排下的字号（放不下就缩小字号），实在不行才排三行
+    for limit in sorted({min(2, max_lines), max_lines}):
+        for s in sizes:
+            f = fonts[s]
+            lines = wrap_clean(text, width(f), max_w)
+            if lines and len(lines) <= limit:
+                return f, strip_line_ends(lines)
     for s in sizes:
         f = fonts[s]
         lines = wrap_any(text, width(f), max_w)
         if len(lines) <= max_lines:
-            return f, lines
+            return f, strip_line_ends(lines)
     f = fonts[min_size]
-    return f, wrap_any(text, width(f), max_w)
+    return f, strip_line_ends(wrap_any(text, width(f), max_w))
+
+
+LINE_END_PUNCT = "，,、；;"
+
+
+def strip_line_ends(lines: list[str]) -> list[str]:
+    """换行的地方已经停顿了，行尾的逗号、顿号是多余的，去掉。"""
+    return [s.rstrip(LINE_END_PUNCT).rstrip() or s for s in lines]
 
 
 def max_line_width(W: int, look: dict) -> float:
