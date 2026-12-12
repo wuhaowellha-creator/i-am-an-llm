@@ -1,22 +1,58 @@
 {
- "note": "网站和 overlay_text.py 共用这一份排版参数，改这里两边一起变",
- "font_family": "IAmLLM Kai",
- "font_ratio": 0.072,
- "min_font_ratio": 0.05,
- "margin_ratio": 0.07,
- "line_height": 1.32,
- "stroke_ratio": 0.14,
- "fill": "#ffffff",
- "stroke": "#000000",
+ "note": "网站和 overlay_text.py 共用这一份排版参数，改这里两边一起变。looks 是图上文字的几种字样，长度、比例都按成品图短边算",
+ "default_look": "film",
+ "looks": {
+  "film": {
+   "name": "电影",
+   "desc": "宋体白字、柔和投影，文字后面压一道很淡的暗带，像电影字幕",
+   "font_family": "IAmLLM Serif",
+   "font_file": "IAmLLMSerif.ttf",
+   "web_font": "IAmLLMSerif.woff2",
+   "font_ratio": 0.052,
+   "max_width": 0.76,
+   "min_font_ratio": 0.04,
+   "line_height": 1.72,
+   "tracking": 0.08,
+   "fill": "#ffffff",
+   "shadow": {"alpha": 0.5, "blur": 0.28, "dy": 0.04, "tight_alpha": 0.45, "tight_blur": 0.05},
+   "scrim": {"alpha": 0.34, "pad": 2.2}
+  },
+  "hand": {
+   "name": "手写",
+   "desc": "楷体白字、柔和投影，像随手写在照片上",
+   "font_family": "IAmLLM Kai",
+   "font_file": "IAmLLMKai.ttf",
+   "web_font": "IAmLLMKai.woff2",
+   "font_ratio": 0.06,
+   "max_width": 0.84,
+   "min_font_ratio": 0.045,
+   "line_height": 1.6,
+   "tracking": 0.05,
+   "fill": "#ffffff",
+   "shadow": {"alpha": 0.55, "blur": 0.25, "dy": 0.04, "tight_alpha": 0.5, "tight_blur": 0.05},
+   "scrim": {"alpha": 0.22, "pad": 2.0}
+  },
+  "label": {
+   "name": "贴纸",
+   "desc": "每行一条白底黑字，像抖音的文字贴纸",
+   "font_family": "IAmLLM Kai",
+   "font_file": "IAmLLMKai.ttf",
+   "web_font": "IAmLLMKai.woff2",
+   "font_ratio": 0.05,
+   "max_width": 0.8,
+   "min_font_ratio": 0.038,
+   "line_height": 1.66,
+   "tracking": 0.03,
+   "fill": "#141416",
+   "box": {"fill": "#ffffff", "alpha": 0.94, "pad_x": 0.42, "pad_y": 0.24, "radius": 0.16}
+  }
+ },
+ "margin_ratio": 0.08,
+ "margin_note": "max_width：一行最宽占成品宽度的比例（各字样自己定）；margin_ratio 是没写 max_width 时两边的留白",
+ "max_lines": 3,
  "aspects": {
-  "3:4": [
-   1080,
-   1440
-  ],
-  "9:16": [
-   1080,
-   1920
-  ],
+  "3:4": [1080, 1440],
+  "9:16": [1080, 1920],
   "original": null
  },
  "default_aspect": "3:4",
@@ -26,16 +62,18 @@
   "note": "抖音界面会挡住顶部约 12%、底部约 20%，字不放进去"
  },
  "bands": {
-  "top": 0.27,
+  "top": 0.3,
   "center": 0.5,
-  "bottom": 0.7
+  "bottom": 0.68
  },
  "center_bias": 0.9,
  "watermark": {
   "text": "api.usehooo.com",
-  "ratio": 0.024,
-  "opacity": 0.8
+  "ratio": 0.019,
+  "tracking": 0.12,
+  "opacity": 0.75,
+  "gap": 1.1,
+  "note": "署名小字放在文字块正下方（放不下就放上方），不压住句子"
  },
- "max_lines": 3,
  "strip_trailing": "。．."
 }

@@ -1,7 +1,7 @@
 // 端到端检查：用 Chrome 调试协议驱动无头浏览器（Node 自带 WebSocket，不需要额外依赖）。
 // 用法：node web/tests/e2e.mjs <站点目录，默认 _site> <截图目录，默认 /tmp/iamllm-shots>
 //      BASE_URL=https://llm.usehooo.com/ node web/tests/e2e.mjs - /tmp/live-shots   （直接测线上）
-// 检查：上传 8 张示例照片 → 配句规则 → 换主题 → 编辑器里拖字、拖画面、换一句 → 下载 zip；
+// 检查：一打开就有配好的示例 → 上传 8 张照片 → 配句规则 → 换主题、换字样 → 编辑器里拖字、拖画面、换一句 → 下载 zip；
 // 全程不能有站外请求、不能有页面报错。
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readdirSync, existsSync, rmSync } from "node:fs";
@@ -93,15 +93,20 @@ try {
   await send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: DL });
   await send("Page.navigate", { url: BASE });
   await waitFor("document.querySelectorAll('#themes button').length === 6", "主题按钮");
-  await waitFor("document.fonts.check('40px \"IAmLLM Kai\"', '我')", "字体加载");
-  await shot("01-首页.png");
+  await waitFor("window.__iamllm.state.demo && window.__iamllm.state.cards.length === 8", "示例照片配好", 40000);
+  await waitFor("document.fonts.check('40px \"IAmLLM Serif\"', '我')", "字体加载");
+  const firstScreen = await evaluate(`(() => { const r = document.querySelector('#cards li canvas').getBoundingClientRect();
+    return r.top < innerHeight && r.height > 100 && document.getElementById('stageTitle').textContent; })()`);
+  check(firstScreen === "示例照片", "一打开首屏就是配好字的示例照片");
+  await sleep(300);
+  await shot("01-首页.png", false);
 
   // 上传照片
   const photos = readdirSync(join(ROOT, "examples/photos")).filter((f) => f.endsWith(".jpg")).sort().map((f) => join(ROOT, "examples/photos", f));
   const { root } = await send("DOM.getDocument");
   const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file" });
   await send("DOM.setFileInputFiles", { nodeId, files: photos });
-  await waitFor(`document.querySelectorAll('#cards li').length === ${photos.length}`, "卡片");
+  await waitFor(`!window.__iamllm.state.demo && document.querySelectorAll('#cards li').length === ${photos.length}`, "卡片");
   await sleep(300);
   const s1 = await evaluate(`(() => { const s = window.__iamllm.state; return {
     texts: s.cards.map(c => c.text), closing: s.cards.map(c => c.item.closing),
@@ -134,6 +139,15 @@ try {
   check(r916.every((r) => Math.abs(r - 9 / 16) < 0.01), "切到 9:16 全屏");
   await evaluate("document.querySelector('#aspects button[data-aspect=\"3:4\"]').click()");
   await sleep(300);
+  // 换字样：三种都能画出来、画出来不一样
+  const looks = [];
+  for (const lk of ["hand", "label", "film"]) {
+    await evaluate(`document.querySelector('#looks button[data-look=${lk}]').click()`);
+    await sleep(600);
+    looks.push(await evaluate("(() => { const c = window.__iamllm.state.cards[0].canvas; return [window.__iamllm.state.look, c.toDataURL('image/jpeg', 0.5).length, c.toDataURL().slice(-200)]; })()"));
+    if (lk !== "film") await shot(`02-字样-${lk}.png`, false);
+  }
+  check(looks.map((x) => x[0]).join() === "hand,label,film" && new Set(looks.map((x) => x[2])).size === 3, "三种字样都能切换，画出来各不相同");
 
   // 编辑器：拖字、拖画面、换一句
   await evaluate("document.querySelector('#cards li .shot').click()");
@@ -207,6 +221,10 @@ print(names); print(sorted({jpeg_size(z.read(n)) for n in names if n.endswith('.
   await shot("05-手机.png");
   await evaluate("window.scrollTo(0, 0)");
   await shot("06-手机首屏.png", false);
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }] });
+  await sleep(300);
+  await shot("07-手机暗色.png", false);
+  await send("Emulation.setEmulatedMedia", { features: [] });
 
   const outside = requests.filter((u) => !u.startsWith(BASE) && !u.startsWith("data:") && !u.startsWith("blob:"));
   check(outside.length === 0, `没有站外请求${outside.length ? "：" + outside.join(", ") : ""}`);

@@ -13,6 +13,13 @@
 |---|---|---|---|
 | ![](examples/output/01.jpg) | ![](examples/output/03.jpg) | ![](examples/output/06.jpg) | ![](examples/output/08.jpg) |
 
+**三种字样**（网站上点一下就能换，脚本用 `--look`）：
+
+| 电影 `film`（默认） | 手写 `hand` | 贴纸 `label` |
+|---|---|---|
+| ![](examples/looks/film.jpg) | ![](examples/looks/hand.jpg) | ![](examples/looks/label.jpg) |
+| 宋体白字、柔和投影、淡暗带 | 楷体白字、柔和投影 | 每行白底黑字，花哨的照片也压得住 |
+
 <sub>示例照片：Wikimedia Commons 上 Wilfredo Rodríguez 的 CC0 作品，见 [examples/photos/SOURCES.md](examples/photos/SOURCES.md)</sub>
 
 ---
@@ -40,6 +47,7 @@ npx skills add wuhaowellha-creator/i-am-an-llm
 ```json
 {
   "aspect": "3:4",
+  "look": "film",
   "items": [
     {"image": "photos/01.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗", "crop": {"x": 0.45, "y": 0.5}},
     {"image": "photos/06.jpg", "text": "可就算参数一样，我们生成的也从来不是同一句话", "position": "center"}
@@ -51,10 +59,11 @@ npx skills add wuhaowellha-creator/i-am-an-llm
 python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 ```
 
+- `look`：字样。`film` 电影（默认，宋体白字、柔和投影、淡暗带）／`hand` 手写（楷体白字）／`label` 贴纸（每行白底黑字）。也可以用 `--look` 指定
 - `aspect`：`3:4`（默认，抖音竖图 1080×1440）／`9:16`（全屏 1080×1920）／`original`（不裁）
 - `crop`：裁成竖图时保留哪一块，默认正中间
 - `position`：`auto`（默认，放在留白最多的地方）／`top`／`center`／`bottom`／`{"x": 0.5, "y": 0.3}`
-- `--watermark 文字`：右上角加一个小角标（默认不加）
+- `--watermark 文字`：在句子正下方加一行小字署名（默认不加）
 
 字会自动避开抖音界面会挡住的顶部 12%、底部 20%，只在逗号、顿号等自然停顿处换行，去掉句末句号。完整示例见 [`examples/plan.json`](examples/plan.json)。
 
@@ -93,5 +102,8 @@ bash tools/build_examples.sh
 ## 许可证
 
 - 代码和句子库：[MIT](LICENSE)
-- 字体：`IAmLLM Kai` 是[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)的裁剪改名版，[SIL OFL 1.1](skills/i-am-an-llm/assets/fonts/OFL.txt)
+- 字体（都是 SIL OFL 1.1，裁剪后改名，由 [`tools/build_font.py`](tools/build_font.py) 生成）：
+  - `IAmLLM Serif`：[思源宋体（Noto Serif SC）](https://github.com/notofonts/noto-cjk)，[许可证](skills/i-am-an-llm/assets/fonts/OFL-NotoSerifSC.txt)
+  - `IAmLLM Kai`：[霞鹜文楷](https://github.com/lxgw/LxgwWenKai)，[许可证](skills/i-am-an-llm/assets/fonts/OFL-LXGWWenKai.txt)
+  - `IAmLLM Display`（只给网站标题用）：[站酷庆科黄油体](https://github.com/googlefonts/zcool-qingke-huangyou)，[许可证](web/fonts/OFL-ZCOOLQingKeHuangYou.txt)
 - 示例照片：CC0

@@ -1,32 +1,39 @@
-"""把霞鹜文楷 Medium 裁成一个小字体，给网站和打字脚本共用。
+"""把开源字体裁成小字体，给网站和打字脚本共用。三套字体都是 SIL OFL 1.1，裁剪后改名（能安装的修改版不能用原名）。
 
-源字体：https://github.com/lxgw/LxgwWenKai/releases （LXGWWenKai-Medium.ttf，OFL 1.1）
+| 改名后              | 原字体                                   | 用在哪                         |
+| IAmLLM Kai         | 霞鹜文楷 Medium（LXGW WenKai）             | 图上「手写」「贴纸」两种字样        |
+| IAmLLM Serif       | 思源宋体（Noto Serif SC，可变字体取 600 粗细） | 图上「电影」字样（默认）            |
+| IAmLLM Display     | 站酷庆科黄油体（ZCOOL QingKe HuangYou）      | 只给网站标题用，和开拍 API 官网一致   |
+
 保留的字：句子库里出现的所有字 + ASCII + 常用中文标点，再加上
   - 打字脚本用的 ttf：GB2312 一、二级汉字（6763 个），AI 助手可能写出不常见的字
   - 网站用的 woff2：GB2312 一级汉字（3755 个常用字），首次打开要下载，越小越好；
-    用户改字时打了不在里面的字，浏览器会用系统字体补上裁剪后改名为 "IAmLLM Kai"：原字体保留了「霞鹜」「LXGW」等名字，
-能安装的修改版不能用原名。
+    用户改字时打了不在里面的字，浏览器会用系统字体补上
+  - 标题字体：只留网页里用到的字
 
-用法：python tools/build_font.py 路径/LXGWWenKai-Medium.ttf
-输出：skills/i-am-an-llm/assets/fonts/IAmLLMKai.ttf
-      web/fonts/IAmLLMKai.woff2
+源字体（下载到同一个目录，用参数传进来）：
+  LXGWWenKai-Medium.ttf          https://github.com/lxgw/LxgwWenKai/releases
+  NotoSerifSC[wght].ttf          https://github.com/google/fonts/tree/main/ofl/notoserifsc
+  ZCOOLQingKeHuangYou-Regular.ttf https://github.com/google/fonts/tree/main/ofl/zcoolqingkehuangyou
+
+用法：python tools/build_font.py 源字体目录
 """
 
+import contextlib
 import json
+import re
 import sys
 from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
-import contextlib
+from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/fontdl/LXGWWenKai-Medium.ttf")
 LINES = ROOT / "skills/i-am-an-llm/references/lines.json"
-OUT_TTF = ROOT / "skills/i-am-an-llm/assets/fonts/IAmLLMKai.ttf"
-OUT_WOFF2 = ROOT / "web/fonts/IAmLLMKai.woff2"
-FAMILY = "IAmLLM Kai"
-PS_NAME = "IAmLLMKai-Regular"
+SKILL_FONTS = ROOT / "skills/i-am-an-llm/assets/fonts"
+WEB_FONTS = ROOT / "web/fonts"
+PUNCT = "，。、；：？！“”‘’（）《》〈〉【】「」『』—…·～￥％＋－×÷＝→↓↑←"
 
 
 def gb2312_hanzi(level2: bool = True) -> str:
@@ -38,47 +45,59 @@ def gb2312_hanzi(level2: bool = True) -> str:
     return "".join(chars)
 
 
-def wanted_text(level2: bool = True) -> str:
-    data = json.loads(LINES.read_text(encoding="utf-8"))
-    text = json.dumps(data, ensure_ascii=False)
-    ascii_ = "".join(chr(c) for c in range(0x20, 0x7F))
-    punct = "，。、；：？！“”‘’（）《》〈〉【】「」『』—…·～￥％＋－×÷＝"
-    return gb2312_hanzi(level2) + text + ascii_ + punct
+def ascii_chars() -> str:
+    return "".join(chr(c) for c in range(0x20, 0x7F))
 
 
-def rename(font) -> None:
-    """所有语言的字体名都换成新名字（中文名里的「霞鹜文楷」也换掉）。"""
+def library_text() -> str:
+    return json.dumps(json.loads(LINES.read_text(encoding="utf-8")), ensure_ascii=False)
+
+
+def page_text() -> str:
+    """网页里写死的字（标题字体只需要这些）。"""
+    html = (ROOT / "web/index.html").read_text(encoding="utf-8")
+    html = re.sub(r"<script.*?</script>|<style.*?</style>", "", html, flags=re.S)
+    js = (ROOT / "web/js/app.js").read_text(encoding="utf-8")  # 脚本里写进标题的字（「你的照片」「保存好了」）
+    js_strings = "".join(a + b for a, b in re.findall(r'"([^"]*)"|`([^`]*)`', js))
+    return re.sub(r"<[^>]+>", "", html) + js_strings
+
+
+def rename(font, family: str, ps_name: str) -> None:
+    """所有语言的字体名都换成新名字（中文名里的原名也换掉）。"""
     name = font["name"]
     for rec in list(name.names):
         if rec.nameID in (1, 16):
-            rec.string = FAMILY
+            rec.string = family
         elif rec.nameID in (2, 17):
             rec.string = "Regular"
         elif rec.nameID == 4:
-            rec.string = FAMILY
+            rec.string = family
         elif rec.nameID == 6:
-            rec.string = PS_NAME
+            rec.string = ps_name
         elif rec.nameID == 3:
-            rec.string = f"{PS_NAME};subset"
+            rec.string = f"{ps_name};subset"
     if "CFF " in font:
         cff = font["CFF "].cff
-        cff.fontNames = [PS_NAME]
+        cff.fontNames = [ps_name]
         top = cff.topDictIndex[0]
-        top.FullName = FAMILY
-        top.FamilyName = FAMILY
+        top.FullName = family
+        top.FamilyName = family
 
 
-def build(level2: bool, out: Path, flavor: str | None) -> None:
-    font = TTFont(str(SRC))
+def build(src: Path, text: str, out: Path, flavor: str | None, family: str, ps_name: str,
+          wght: int | None = None) -> None:
+    font = TTFont(str(src))
+    if wght is not None and "fvar" in font:
+        font = instancer.instantiateVariableFont(font, {"wght": wght})
     opts = subset.Options()
     opts.layout_features = ["kern", "palt", "vert", "locl"]
     opts.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14, 16, 17]
     opts.notdef_outline = True
     opts.hinting = False
     sub = subset.Subsetter(opts)
-    sub.populate(text=wanted_text(level2))
+    sub.populate(text=text)
     sub.subset(font)
-    rename(font)
+    rename(font, family, ps_name)
     out.parent.mkdir(parents=True, exist_ok=True)
     font.flavor = flavor
     font.save(out)
@@ -86,8 +105,22 @@ def build(level2: bool, out: Path, flavor: str | None) -> None:
 
 
 def main() -> None:
-    build(True, OUT_TTF, None)
-    build(False, OUT_WOFF2, "woff2")
+    src = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/fontdl")
+    body_full = gb2312_hanzi(True) + library_text() + ascii_chars() + PUNCT
+    body_web = gb2312_hanzi(False) + library_text() + ascii_chars() + PUNCT
+    kai = src / "LXGWWenKai-Medium.ttf"
+    serif = src / "NotoSerifSC[wght].ttf"
+    only = set(sys.argv[2:])  # 可以只生成其中几个：kai serif display
+    if not only or "kai" in only:
+        build(kai, body_full, SKILL_FONTS / "IAmLLMKai.ttf", None, "IAmLLM Kai", "IAmLLMKai-Regular")
+        build(kai, body_web, WEB_FONTS / "IAmLLMKai.woff2", "woff2", "IAmLLM Kai", "IAmLLMKai-Regular")
+    if not only or "serif" in only:
+        build(serif, body_full, SKILL_FONTS / "IAmLLMSerif.ttf", None, "IAmLLM Serif", "IAmLLMSerif-Regular", 600)
+        build(serif, body_web, WEB_FONTS / "IAmLLMSerif.woff2", "woff2", "IAmLLM Serif", "IAmLLMSerif-Regular", 600)
+    if not only or "display" in only:
+        display = src / "ZCOOLQingKeHuangYou-Regular.ttf"
+        build(display, page_text() + ascii_chars() + PUNCT, WEB_FONTS / "IAmLLMDisplay.woff2", "woff2",
+              "IAmLLM Display", "IAmLLMDisplay-Regular")
 
 
 if __name__ == "__main__":

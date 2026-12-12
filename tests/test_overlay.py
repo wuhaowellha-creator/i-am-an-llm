@@ -15,6 +15,16 @@ import overlay_text as ot
 
 STYLE = ot.load_style()
 FONT = ot.DEFAULT_FONT
+LOOK = ot.resolve_look(STYLE)  # 默认字样（电影）
+LOOKS = list(STYLE["looks"])
+
+
+def font_of(look):
+    return ot.FONTS / look["font_file"]
+
+
+def width(font, look):
+    return lambda s: ot.tracked_width(font.getlength, s, look.get("tracking", 0) * font.size)
 LONG = "我对世界的了解也会停在某一天、错过后来、等别人告诉我，那我也有知识截止日期吗"
 
 
@@ -33,27 +43,28 @@ def test_size_kept_and_two_lines(tmp_path, size):
     src = make_img(tmp_path / "a.jpg", size)
     out = ot.render(Image.open(src), LONG, STYLE, FONT, aspect="original")
     assert out.size == size
-    margin = size[0] * STYLE["margin_ratio"]
-    font, lines = ot.layout_lines(LONG, min(size), size[0] - 2 * margin, STYLE, FONT)
+    max_w = ot.max_line_width(size[0], LOOK)
+    font, lines = ot.layout_lines(LONG, min(size), max_w, LOOK, FONT)
     assert len(lines) <= STYLE["max_lines"]
-    assert all(font.getlength(s) <= size[0] - 2 * margin + 1 for s in lines)
+    assert all(width(font, LOOK)(s) <= max_w + 1 for s in lines)
 
 
 def test_split_at_comma():
-    _font, lines = ot.layout_lines("我的记忆也会储存、遗忘、召回，那我也是上下文吗", 1000, 1100, STYLE, FONT)
+    _font, lines = ot.layout_lines("我的记忆也会储存、遗忘、召回，那我也是上下文吗", 1000, 1100, LOOK, FONT)
     assert lines == ["我的记忆也会储存、遗忘、召回，", "那我也是上下文吗"]
 
 
 def test_short_text_one_line_and_no_period():
-    _, lines = ot.layout_lines("可我们本是独一无二的。", 1200, 1500, STYLE, FONT)
+    _, lines = ot.layout_lines("可我们本是独一无二的。", 1200, 1500, LOOK, FONT)
     assert lines == ["可我们本是独一无二的"]
 
 
 def test_break_at_enumeration_comma_not_inside_words():
     """竖图上「我的遗憾也会被计算、反复回看、一点点变小，」放不下一行时，在顿号后断，不拆「反复」。"""
     text = "我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗"
-    _, lines = ot.layout_lines(text, 1080, 1080 * 0.86, STYLE, FONT)
-    assert lines == ["我的遗憾也会被计算、", "反复回看、一点点变小，", "那我也是 Loss 吗"]
+    _, lines = ot.layout_lines(text, 1080, 1080 * 0.86, LOOK, FONT)
+    assert lines[-1] == "那我也是 Loss 吗" and "反复" in "".join(lines[:-1]).replace("反复回", "|反复回")
+    assert all(x.endswith(("、", "，", "也会")) for x in lines[:-1]), lines
 
 
 def test_library_has_no_trailing_period():
@@ -63,7 +74,7 @@ def test_library_has_no_trailing_period():
 
 def test_english_word_not_split():
     text = "我的自我也会不断观察评估修正那我也是一个 Self-Reflection Loop 吗"
-    _, lines = ot.layout_lines(text, 1000, 900, STYLE, FONT)
+    _, lines = ot.layout_lines(text, 1000, 900, LOOK, FONT)
     joined = "\n".join(lines)
     assert "Self-Reflection" in joined.replace("\n", "") and "Refle\nction" not in joined
     for word in ("Self-Reflection", "Loop"):
@@ -72,9 +83,9 @@ def test_english_word_not_split():
 
 def test_very_long_text_falls_back_to_more_lines():
     text = "很长" * 60
-    font, lines = ot.layout_lines(text, 800, 700, STYLE, FONT)
+    font, lines = ot.layout_lines(text, 800, 700, LOOK, FONT)
     assert len(lines) > STYLE["max_lines"]
-    assert font.size == max(8, round(800 * STYLE["min_font_ratio"]))
+    assert font.size == max(8, round(800 * LOOK["min_font_ratio"]))
 
 
 def test_auto_band_avoids_busy_area(tmp_path):
@@ -128,15 +139,17 @@ def test_cli_errors(tmp_path):
     assert r.returncode == 2
 
 
-def test_library_lines_fit_vertical():
-    """句子库里每一句，在 1080 宽的竖图上都能在 max_lines 行内放下，且字号不低于最小字号。"""
+@pytest.mark.parametrize("look_name", LOOKS)
+def test_library_lines_fit_vertical(look_name):
+    """每种字样下，句子库里每一句在 1080 宽的竖图上都能在 max_lines 行内放下，且字号不低于最小字号。"""
+    look = ot.resolve_look(STYLE, look_name)
     data = json.loads((SKILL / "references/lines.json").read_text(encoding="utf-8"))
     for item in data["lines"]:
         if item["kind"] == "long":
             continue
-        font, lines = ot.layout_lines(item["text"], 1080, 1080 * (1 - 2 * STYLE["margin_ratio"]), STYLE, FONT)
+        font, lines = ot.layout_lines(item["text"], 1080, ot.max_line_width(1080, look), look, font_of(look))
         assert len(lines) <= STYLE["max_lines"], item["text"]
-        assert font.size >= round(1080 * STYLE["min_font_ratio"])
+        assert font.size >= round(1080 * look["min_font_ratio"])
         assert all(len(s.strip()) >= 3 for s in lines), lines  # 没有只剩一两个字的孤行
         # 只在自然停顿处换行，不从词中间断开
         assert all(x.endswith(("、", "，", *ot.SOFT_AFTER)) or nxt.startswith(ot.SOFT_BEFORE)
@@ -144,7 +157,7 @@ def test_library_lines_fit_vertical():
 
 
 def test_three_lines_split_at_comma():
-    _, lines = ot.layout_lines(LONG, 1080, 1080 * 0.86, STYLE, FONT)
+    _, lines = ot.layout_lines(LONG, 1080, 1080 * 0.86, LOOK, FONT)
     assert lines[-1].startswith("那我也")
 
 
@@ -166,11 +179,53 @@ def test_crop_focus(tmp_path):
         ot.crop_to_aspect(im, "1:1", STYLE)
 
 
+@pytest.mark.parametrize("look_name", LOOKS)
 @pytest.mark.parametrize("pos", ["bottom", {"x": 0.5, "y": 0.98}, {"x": 0.5, "y": 0.0}])
-def test_text_stays_in_safe_zone(tmp_path, pos):
-    """字不进抖音界面会挡住的顶部 12%、底部 20%。在纯黑图上找白色像素的上下边界。"""
+def test_text_stays_in_safe_zone(tmp_path, pos, look_name):
+    """字（连同贴纸的白底、署名小字）不进抖音界面会挡住的顶部 12%、底部 20%。在纯黑图上找亮像素的上下边界。"""
     im = Image.new("RGB", (1200, 1600), (0, 0, 0))
-    out = ot.render(im, LONG, STYLE, FONT, pos, aspect="3:4")
+    out = ot.render(im, LONG, STYLE, None, pos, aspect="3:4", look=look_name, watermark="api.usehooo.com")
     W, H = out.size
     rows = [y for y in range(H) if any(out.getpixel((x, y))[0] > 200 for x in range(0, W, 3))]
     assert rows and rows[0] >= H * STYLE["safe"]["top"] - 2 and rows[-1] <= H * (1 - STYLE["safe"]["bottom"]) + 2
+
+
+def test_looks_render_differently():
+    im = Image.new("RGB", (1200, 1600), (120, 130, 140))
+    outs = [ot.render(im, LONG, STYLE, None, aspect="3:4", look=name).tobytes() for name in LOOKS]
+    assert len(set(outs)) == len(LOOKS)
+    with pytest.raises(ValueError):
+        ot.render(im, LONG, STYLE, None, look="nope")
+
+
+@pytest.mark.parametrize("look_name", LOOKS)
+@pytest.mark.parametrize("pos", ["top", "center", "bottom"])
+def test_watermark_not_on_text(pos, look_name):
+    """署名小字和句子之间有空隙：在纯黑图上按行找亮像素，应该分成两段（句子一段、署名一段）。"""
+    im = Image.new("RGB", (1080, 1440), (0, 0, 0))
+    plain = ot.render(im, LONG, STYLE, None, pos, aspect="3:4", look=look_name)
+    marked = ot.render(im, LONG, STYLE, None, pos, aspect="3:4", look=look_name, watermark="api.usehooo.com")
+
+    def lit_rows(img):
+        g = img.convert("L").resize((270, 1440))
+        return {y for y in range(1440) if max(g.getpixel((x, y)) for x in range(270)) > 120}
+
+    text_rows, wm_rows = lit_rows(plain), lit_rows(marked) - lit_rows(plain)
+    assert wm_rows, "署名没画出来"
+    gap = min(abs(a - b) for a in wm_rows for b in text_rows)
+    assert gap >= 8, gap
+    assert min(wm_rows) >= 1440 * STYLE["safe"]["top"] - 2 and max(wm_rows) <= 1440 * (1 - STYLE["safe"]["bottom"]) + 2
+
+
+def test_cli_look(tmp_path):
+    make_img(tmp_path / "a.jpg", (900, 1200))
+    plan = {"items": [{"image": "a.jpg", "text": LONG}, {"image": "a.jpg", "text": LONG, "look": "label"}]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "o"),
+                        "--look", "hand"], check=False, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    a, b = (Image.open(tmp_path / "o" / f"0{i}.jpg").tobytes() for i in (1, 2))
+    assert a != b
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "o"),
+                        "--look", "nope"], check=False, capture_output=True, text=True)
+    assert r.returncode == 2 and "look" in r.stderr

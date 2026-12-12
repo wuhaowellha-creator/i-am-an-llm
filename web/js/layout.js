@@ -115,33 +115,68 @@ export function normalize(text, style) {
   return t;
 }
 
+const UNIT_RE = /[A-Za-z0-9\-_.' ]+|[\s\S]/gu;
+
+/** 排字的最小单位：一个汉字或标点算一个，连着的英文、数字、空格算一个（英文单词里不加字间距） */
+export const units = (s) => s.match(UNIT_RE) || [];
+
+/** 加了字间距以后的宽度：各单位宽度之和 + 字间距 ×（单位数 - 1） */
+export function trackedWidth(widthOf, s, track) {
+  const us = units(s);
+  let w = 0;
+  for (const u of us) w += widthOf(u);
+  return w + track * Math.max(0, us.length - 1);
+}
+
+/** 把一种字样的参数和通用参数合在一起（和 overlay_text.py 的 resolve_look 一样） */
+export function resolveLook(style, name) {
+  name = name || style.default_look;
+  const { looks, ...common } = style;
+  return { ...common, ...looks[name], id: name };
+}
+
+export const maxLineWidth = (W, look) => W * (look.max_width ?? 1 - 2 * look.margin_ratio);
+
 /**
  * @param {string} text
  * @param {number} shortSide 成品图短边（像素）
  * @param {number} maxW 一行最宽多少像素
- * @param {object} style references/style.json
- * @param {(size:number)=>(s:string)=>number} measure 给定字号，返回量宽度的函数
+ * @param {object} look resolveLook() 合并好的一种字样
+ * @param {(size:number)=>(s:string)=>number} measure 给定字号，返回量宽度的函数（不含字间距）
  * @returns {{size:number, lines:string[]}}
  */
-export function layoutLines(text, shortSide, maxW, style, measure, scale = 1) {
-  const base = Math.max(8, Math.round(shortSide * style.font_ratio * scale));
-  const minSize = Math.max(8, Math.round(shortSide * style.min_font_ratio * scale));
-  const maxLines = style.max_lines ?? 2;
-  text = normalize(text, style);
+export function layoutLines(text, shortSide, maxW, look, measure, scale = 1) {
+  const base = Math.max(8, Math.round(shortSide * look.font_ratio * scale));
+  const minSize = Math.max(8, Math.round(shortSide * look.min_font_ratio * scale));
+  const maxLines = look.max_lines ?? 2;
+  const tracking = look.tracking || 0;
+  text = normalize(text, look);
   const sizes = [];
   for (let s = base; s > minSize; s = Math.floor(s * 0.95)) sizes.push(s);
   sizes.push(minSize);
+  const width = (size) => { const w0 = measure(size); return (s) => trackedWidth(w0, s, tracking * size); };
   for (const size of sizes) {
-    const w = measure(size);
+    const w = width(size);
     if (w(text) <= maxW) return { size, lines: [text] };
     const lines = wrapClean(text, w, maxW);
     if (lines && lines.length <= maxLines) return { size, lines };
   }
   for (const size of sizes) {
-    const lines = wrapAny(text, measure(size), maxW);
+    const lines = wrapAny(text, width(size), maxW);
     if (lines.length <= maxLines) return { size, lines };
   }
-  return { size: minSize, lines: wrapAny(text, measure(minSize), maxW) };
+  return { size: minSize, lines: wrapAny(text, width(minSize), maxW) };
+}
+
+/** 文字后面那道暗带在第 y 行的不透明度（和 overlay_text.py 的 scrim_alpha 同一条折线） */
+export const SCRIM_STOPS = [[0, 1], [0.25, 0.85], [0.5, 0.5], [0.75, 0.15], [1, 0]];
+
+/** 署名小字的中心：文字块正下方；下面放不下（会进抖音遮挡区）就放上方 */
+export function placeWatermark(cx, cy, blockH, size, wmSize, W, H, style) {
+  const gap = size * style.watermark.gap;
+  const below = cy + blockH / 2 + gap + wmSize / 2;
+  if (below + wmSize / 2 <= H * (1 - style.safe.bottom)) return { x: cx, y: below };
+  return { x: cx, y: cy - blockH / 2 - gap - wmSize / 2 };
 }
 
 /** 裁成目标比例时，原图上要取的那一块（focus 是保留区域中心，0~1）。 */

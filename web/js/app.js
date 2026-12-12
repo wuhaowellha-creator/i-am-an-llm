@@ -1,10 +1,9 @@
 // 页面逻辑。不用任何 AI、不发任何网络请求（除了加载本站的句子库和字体）：
 // 照片读进浏览器 → 按亮度和留白配句子 → 用 canvas 打字 → 本地保存。
-import { layoutLines, cropRect, clampBlock, normalize } from "./layout.js";
+import { layoutLines, cropRect, clampBlock, normalize, resolveLook, maxLineWidth, trackedWidth, units, SCRIM_STOPS, placeWatermark } from "./layout.js";
 import { assign, nextPick, buildCaption, computeFeatures, bestBand } from "./match.js";
 import { makeZip } from "./zip.js";
 
-const FONT = '"IAmLLM Kai"';
 const MAX_SIDE = 2400; // 成品图（原图比例时）长边最多这么大
 const PREVIEW_SIDE = 1200; // 页面上一直留在内存里的预览图长边。手机浏览器的画布内存有限，20 张大图会爆
 
@@ -17,6 +16,8 @@ const state = {
   style: null,
   theme: "general",
   aspect: "3:4",
+  look: "film",
+  demo: false, // 现在显示的是不是示例照片
   watermark: true,
   salt: 0,
   captionSalt: 0,
@@ -42,6 +43,7 @@ async function init() {
   state.data = data;
   state.style = style;
   state.aspect = style.default_aspect;
+  state.look = style.default_look;
 
   const themes = $("themes");
   for (const t of data.themes) {
@@ -66,21 +68,32 @@ async function init() {
     syncChips();
     if (state.images.length) rematch();
   });
+  $("looks").addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-look]");
+    if (!b) return;
+    state.look = b.dataset.look;
+    syncChips();
+    await loadFont();
+    drawAll();
+  });
   syncChips();
 
-  const file = $("file"), drop = $("drop");
+  const file = $("file");
   file.addEventListener("change", async () => {
     const files = [...file.files];
     file.value = ""; // 清空，下次选同一批照片也能触发
     await loadFiles(files);
   });
-  drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
-  drop.addEventListener("dragleave", () => drop.classList.remove("over"));
-  drop.addEventListener("drop", (e) => {
-    e.preventDefault();
-    drop.classList.remove("over");
-    loadFiles([...e.dataTransfer.files]);
-  });
+  // 照片拖到左边的按钮或者右边的放映间都行
+  for (const zone of [$("drop"), $("result")]) {
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); $("result").classList.add("over"); });
+    zone.addEventListener("dragleave", () => $("result").classList.remove("over"));
+    zone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      $("result").classList.remove("over");
+      loadFiles([...e.dataTransfer.files]);
+    });
+  }
 
   $("reshuffle").addEventListener("click", () => { state.salt++; rematch(); });
   $("watermark").addEventListener("change", (e) => { state.watermark = e.target.checked; drawAll(); });
@@ -92,13 +105,34 @@ async function init() {
   $("saveAll").addEventListener("click", saveAll);
   $("zipAll").addEventListener("click", downloadZip);
   setupEditor();
-  // 先把字体加载好，canvas 才会用上
-  document.fonts.load(`40px ${FONT}`, "我").catch(() => {});
+  await loadSamples();
+}
+
+const look = () => resolveLook(state.style, state.look);
+const fontOf = (lk = look()) => `"${lk.font_family}"`;
+/** canvas 只会用已经加载好的字体：画之前先等当前字样的字体加载完 */
+const loadFont = () => document.fonts.load(`40px ${fontOf()}`, "我").catch(() => {});
+
+/** 一打开就把示例照片配好放在放映间里，用户一眼就能看到效果；选了自己的照片就换掉 */
+async function loadSamples() {
+  try {
+    const files = await Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(async (n) => {
+      const name = `${String(n).padStart(2, "0")}.jpg`;
+      const r = await fetch(`assets/samples/${name}`);
+      if (!r.ok) throw new Error(name);
+      return new File([await r.blob()], name, { type: "image/jpeg" });
+    }));
+    if (state.images.length) return; // 示例还没载完用户已经选了自己的照片
+    await loadFiles(files, true);
+  } catch {
+    $("cards").innerHTML = '<li class="loading">点左边「选照片」开始</li>';
+  }
 }
 
 function syncChips() {
   document.querySelectorAll("#themes button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.theme === state.theme)));
   document.querySelectorAll("#aspects button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.aspect === state.aspect)));
+  document.querySelectorAll("#looks button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.look === state.look)));
 }
 
 function setStatus(msg, error = false) {
@@ -144,9 +178,10 @@ function featuresOf(src, aspect) {
   return computeFeatures(gray, w, h, state.style, rgba);
 }
 
-async function loadFiles(files) {
+async function loadFiles(files, demo = false) {
   files = files.filter((f) => f.type.startsWith("image/"));
   if (!files.length) return;
+  if (!demo) state.loading = true;
   if (files.length > MAX_FILES) {
     setStatus(`一次最多 ${MAX_FILES} 张，已取前 ${MAX_FILES} 张`);
     files = files.slice(0, MAX_FILES);
@@ -163,14 +198,19 @@ async function loadFiles(files) {
     }
   }
   if (!images.length) return;
-  await document.fonts.load(`40px ${FONT}`, "我").catch(() => {});
+  if (demo && state.loading) return; // 用户自己的照片先到了，示例不要盖掉它
+  state.loading = false;
+  await loadFont();
   state.images = images;
+  state.demo = demo;
   state.salt = 0;
   state.captionSalt = 0;
   rematch();
-  if (!$("status").classList.contains("error")) setStatus(files.length < 3 ? "放 3 张以上，最后一张会配上收尾句" : "");
-  $("result").hidden = false;
-  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("stageTitle").textContent = demo ? "示例照片" : "你的照片";
+  $("stageCount").textContent = `${images.length} 张`;
+  if (!$("status").classList.contains("error")) setStatus(!demo && files.length < 3 ? "放 3 张以上，最后一张会配上收尾句" : "");
+  // 手机上放映间在下面，选完照片滚过去
+  if (!demo && window.matchMedia("(max-width: 760px)").matches) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // ---------- 配句 ----------
@@ -200,11 +240,13 @@ function updateCaption() {
 // ---------- 画 ----------
 
 const measureCtx = document.createElement("canvas").getContext("2d");
-const measure = (size) => {
-  measureCtx.font = `${size}px ${FONT}`;
+const measureFor = (font) => (size) => {
   const cache = new Map();
   return (s) => {
-    if (!cache.has(s)) cache.set(s, measureCtx.measureText(s).width);
+    if (!cache.has(s)) {
+      measureCtx.font = `${size}px ${font}`;
+      cache.set(s, measureCtx.measureText(s).width);
+    }
     return cache.get(s);
   };
 };
@@ -213,59 +255,122 @@ const measure = (size) => {
 /** src：要画的那张图（预览图或保存时重新读的大图），裁剪比例按它算；成品尺寸和它无关 */
 function computeLayout(card, src = card.img.src) {
   const st = state.style;
+  const lk = look();
+  const font = fontOf(lk);
+  const measure = measureFor(font);
   const r = cropRect(src.width, src.height, state.aspect, st, card.crop);
-  const W = state.style.aspects[state.aspect] ? r.outW : card.img.fullW;
-  const H = state.style.aspects[state.aspect] ? r.outH : card.img.fullH;
+  const W = st.aspects[state.aspect] ? r.outW : card.img.fullW;
+  const H = st.aspects[state.aspect] ? r.outH : card.img.fullH;
   const short = Math.min(W, H);
-  const maxW = W * (1 - 2 * st.margin_ratio);
-  const { size, lines } = layoutLines(card.text, short, maxW, st, measure, card.scale);
-  const lh = size * st.line_height;
-  const blockH = lh * lines.length;
+  const { size, lines } = layoutLines(card.text, short, maxLineWidth(W, lk), lk, measure, card.scale);
+  const track = (lk.tracking || 0) * size;
+  const lh = size * lk.line_height;
+  // 贴纸的白底比字高，块的高度按白底算（和 overlay_text.py 一样）
+  const blockH = lk.box ? lh * (lines.length - 1) + size * (1 + 2 * lk.box.pad_y) : lh * lines.length;
   const m = measure(size);
-  const widest = Math.max(...lines.map(m), 1);
+  const widths = lines.map((s) => trackedWidth(m, s, track));
+  const widest = Math.max(...widths, 1) + (lk.box ? 2 * lk.box.pad_x * size : 0);
   let cx, cy;
   if (card.pos) { cx = card.pos.x * W; cy = card.pos.y * H; }
   else { cx = W / 2; cy = st.bands[card.band] * H; }
   ({ cx, cy } = clampBlock(cx, cy, widest, blockH, W, H, st));
-  return { src, r, W, H, short, size, lines, lh, blockH, widest, cx, cy };
+  return { src, r, W, H, short, size, lines, widths, track, lh, blockH, widest, cx, cy, lk, font, measure };
 }
 
-/** 画到 canvas 上。canvas 的尺寸决定缩放：成品图用 W×H，预览用更小的尺寸 */
+/** 按单位逐个画（字间距），整行以 (cx, y) 为中心 */
+function drawLine(ctx, cx, y, line, m, track, dx = 0) {
+  let x = cx - trackedWidth(m, line, track) / 2 + dx;
+  for (const u of units(line)) {
+    ctx.fillText(u, x, y);
+    x += m(u) + track;
+  }
+}
+
+/** 只画投影不画字：字画在画布外面，投影挪回来 */
+function drawShadow(ctx, k, lines, ys, cx, m, track, color, blur, dy) {
+  const OFF = 100000;
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 2 * blur * k; // canvas 的 shadowBlur ≈ 2σ；它不跟着 transform 缩放
+  ctx.shadowOffsetX = -OFF * k;
+  ctx.shadowOffsetY = dy * k;
+  ctx.fillStyle = "#000";
+  lines.forEach((line, i) => drawLine(ctx, cx, ys[i], line, m, track, OFF));
+  ctx.restore();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+const rgba = (hex, a) => {
+  const h = hex.replace("#", "");
+  return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`;
+};
+
+/** 画到 canvas 上。canvas 的尺寸决定缩放：成品图用 W×H，预览用更小的尺寸。效果和 overlay_text.py 的 render 一样 */
 function draw(canvas, card, L = computeLayout(card)) {
-  const st = state.style;
+  const st = state.style, lk = L.lk;
   const ctx = canvas.getContext("2d");
   const k = canvas.width / L.W;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(L.src, L.r.x, L.r.y, L.r.w, L.r.h, 0, 0, canvas.width, canvas.height);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.miterLimit = 2;
-  ctx.font = `${L.size}px ${FONT}`;
-  const stroke = Math.max(2, Math.round(L.size * st.stroke_ratio));
-  let y = L.cy - L.blockH / 2 + L.lh / 2;
-  for (const line of L.lines) {
-    ctx.lineWidth = stroke * 2;
-    ctx.strokeStyle = st.stroke;
-    ctx.strokeText(line, L.cx, y);
-    ctx.fillStyle = st.fill;
-    ctx.fillText(line, L.cx, y);
-    y += L.lh;
+
+  if (lk.scrim) { // 文字后面一道全宽的暗带，上下渐隐
+    const inner = L.blockH / 2, outer = inner + lk.scrim.pad * L.size;
+    const top = L.cy - outer, span = 2 * outer;
+    const g = ctx.createLinearGradient(0, top, 0, top + span);
+    const stops = [];
+    for (const [t, a] of SCRIM_STOPS) {
+      const d = inner + t * (outer - inner);
+      stops.push([(outer - d) / span, a], [(outer + d) / span, a]);
+    }
+    stops.sort((p, q) => p[0] - q[0]).forEach(([o, a]) => g.addColorStop(Math.min(1, Math.max(0, o)), `rgba(0,0,0,${lk.scrim.alpha * a})`));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, top, L.W, span);
   }
-  if (state.watermark) {
+
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.font = `${L.size}px ${L.font}`;
+  const m = L.measure(L.size);
+  const y0 = L.cy - L.blockH / 2 + (L.blockH - L.lh * (L.lines.length - 1)) / 2;
+  const ys = L.lines.map((_, i) => y0 + i * L.lh);
+  if (lk.shadow) { // 两层投影：大而淡的柔光 + 贴着字的一圈
+    const sh = lk.shadow;
+    drawShadow(ctx, k, L.lines, ys, L.cx, m, L.track, `rgba(0,0,0,${sh.alpha})`, sh.blur * L.size, sh.dy * L.size);
+    drawShadow(ctx, k, L.lines, ys, L.cx, m, L.track, `rgba(0,0,0,${sh.tight_alpha})`, sh.tight_blur * L.size, 0);
+  }
+  if (lk.box) {
+    const bx = lk.box;
+    ctx.fillStyle = rgba(bx.fill, bx.alpha);
+    L.widths.forEach((w, i) => {
+      const hw = w / 2 + bx.pad_x * L.size, hh = L.size * (0.5 + bx.pad_y);
+      roundRect(ctx, L.cx - hw, ys[i] - hh, 2 * hw, 2 * hh, bx.radius * L.size);
+      ctx.fill();
+    });
+  }
+  ctx.fillStyle = lk.fill;
+  L.lines.forEach((line, i) => drawLine(ctx, L.cx, ys[i], line, m, L.track));
+
+  if (state.watermark) { // 署名小字：句子正下方（放不下就上方）
     const wm = st.watermark;
     const fs = Math.max(10, Math.round(L.short * wm.ratio));
-    const pad = L.short * 0.03;
-    ctx.font = `${fs}px ${FONT}`;
-    ctx.textAlign = "right";
-    ctx.textBaseline = "top";
-    ctx.lineWidth = Math.max(1, Math.round(fs / 10)) * 2;
-    ctx.strokeStyle = `rgba(0,0,0,${wm.opacity * 0.6})`;
-    ctx.strokeText(wm.text, L.W - pad, L.H * st.safe.top + pad);
+    const wtrack = wm.tracking * fs;
+    const p = placeWatermark(L.cx, L.cy, L.blockH, L.size, fs, L.W, L.H, st);
+    ctx.font = `${fs}px ${L.font}`;
+    const wmM = L.measure(fs);
+    drawShadow(ctx, k, [wm.text], [p.y], p.x, wmM, wtrack, `rgba(0,0,0,${wm.opacity * 0.8})`, fs * 0.15, 0);
     ctx.fillStyle = `rgba(255,255,255,${wm.opacity})`;
-    ctx.fillText(wm.text, L.W - pad, L.H * st.safe.top + pad);
+    drawLine(ctx, p.x, p.y, wm.text, wmM, wtrack);
   }
   return L;
 }
@@ -300,7 +405,7 @@ function renderCards() {
     }
     shot.addEventListener("click", () => openEditor(i));
     const bar = document.createElement("div");
-    bar.className = "bar";
+    bar.className = "bar2";
     const next = document.createElement("button");
     next.type = "button";
     next.textContent = "换一句";

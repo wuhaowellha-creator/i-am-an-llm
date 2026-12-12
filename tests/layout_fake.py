@@ -19,8 +19,11 @@ class FakeFont:
 ot.ImageFont.truetype = lambda _path, size: FakeFont(size)
 style = ot.load_style()
 texts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-out = []
-for t in texts:
-    f, lines = ot.layout_lines(t, 1080, 929, style, ot.DEFAULT_FONT)
-    out.append([f.size, lines])
+out = {}
+for name in style["looks"]:
+    look = ot.resolve_look(style, name)
+    out[name] = []
+    for t in texts:
+        f, lines = ot.layout_lines(t, 1080, ot.max_line_width(1080, look), look, ot.DEFAULT_FONT)
+        out[name].append([f.size, lines])
 print(json.dumps(out, ensure_ascii=False))

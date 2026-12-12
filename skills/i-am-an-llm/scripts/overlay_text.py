@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""把句子打到图片上：白字黑边、大字、尽量两行（竖图最多三行），输出带编号的成品图。
+"""把句子打到图片上，输出带编号的成品图。字样（look）有三种，参数在 references/style.json：
+  film  电影（默认）：宋体白字、柔和投影，文字后面压一道很淡的暗带
+  hand  手写：楷体白字、柔和投影
+  label 贴纸：每行一条白底黑字
 
 用法:
-  python overlay_text.py plan.json --out out/ [--font 字体文件] [--watermark 文字]
+  python overlay_text.py plan.json --out out/ [--look film|hand|label] [--font 字体文件] [--watermark 文字]
 
 plan.json:
   {
     "aspect": "3:4",
+    "look": "film",
     "items": [
       {"image": "photos/a.jpg", "text": "我的记忆也会储存、遗忘、召回，那我也是上下文吗"},
       {"image": "photos/b.jpg", "text": "…", "position": "bottom"},
@@ -18,7 +22,8 @@ plan.json:
 position: auto（默认，放在留白最多的一段）/ top / center / bottom / {"x":0~1,"y":0~1}（文字块中心）
 aspect: 3:4（默认，抖音竖图 1080x1440）/ 9:16（1080x1920）/ original（不裁，保持原图尺寸）
 crop: 裁成竖图时保留哪一块，x/y 是保留区域中心在原图上的位置（0~1），默认正中间
-字不会放进顶部 12%、底部 20%（抖音界面会挡住）
+字不会放进顶部 12%、底部 20%（抖音界面会挡住）。--watermark 的小字署名放在句子正下方
+每张也可以单独写 "look"
 图片路径相对于 plan.json 所在目录。只依赖 Pillow。
 """
 
@@ -30,11 +35,14 @@ import re
 import sys
 from pathlib import Path
 
+from itertools import pairwise
+
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 STYLE_PATH = HERE.parent / "references" / "style.json"
-DEFAULT_FONT = HERE.parent / "assets" / "fonts" / "IAmLLMKai.ttf"
+FONTS = HERE.parent / "assets" / "fonts"
+DEFAULT_FONT = FONTS / "IAmLLMSerif.ttf"
 
 
 def load_style() -> dict:
@@ -162,14 +170,29 @@ def wrap_any(text: str, width_of, max_w: float) -> list[str]:
     return out
 
 
-def layout_lines(text: str, short_side: int, max_w: float, style: dict, font_path: Path, scale: float = 1.0):
-    """返回 (字体, 行列表)。
+UNIT_RE = re.compile(r"[A-Za-z0-9\-_.' ]+|.", re.S)
+
+
+def units(s: str) -> list[str]:
+    """排字的最小单位：一个汉字或标点算一个，连着的英文、数字、空格算一个（英文单词里不加字间距）。"""
+    return UNIT_RE.findall(s)
+
+
+def tracked_width(width_of, s: str, track: float) -> float:
+    """加了字间距以后的宽度：各单位宽度之和 + 字间距 ×（单位数 - 1）。"""
+    us = units(s)
+    return sum(width_of(u) for u in us) + track * max(0, len(us) - 1)
+
+
+def layout_lines(text: str, short_side: int, max_w: float, look: dict, font_path: Path, scale: float = 1.0):
+    """返回 (字体, 行列表)。look 是 resolve_look() 合并好的一种字样。
     第一轮从大字号往小试，只接受在自然断点（逗号、顿号、「也会」后）换行、不超过 max_lines 行的排法；
     最小字号也排不下，第二轮才允许在词中间断；还不行就用最小字号多排几行。"""
-    base = max(8, round(short_side * style["font_ratio"] * scale))
-    min_size = max(8, round(short_side * style["min_font_ratio"] * scale))
-    max_lines = style.get("max_lines", 2)
-    text = " ".join(text.split()).rstrip(style.get("strip_trailing", ""))  # 图上不放句末句号
+    base = max(8, round(short_side * look["font_ratio"] * scale))
+    min_size = max(8, round(short_side * look["min_font_ratio"] * scale))
+    max_lines = look.get("max_lines", 2)
+    tracking = look.get("tracking", 0)
+    text = " ".join(text.split()).rstrip(look.get("strip_trailing", ""))  # 图上不放句末句号
     sizes = []
     size = base
     while size > min_size:
@@ -178,20 +201,37 @@ def layout_lines(text: str, short_side: int, max_w: float, style: dict, font_pat
     sizes.append(min_size)
     fonts = {s: ImageFont.truetype(str(font_path), s) for s in sizes}
 
+    def width(f):
+        return lambda s: tracked_width(f.getlength, s, tracking * f.size)
+
     for s in sizes:
         f = fonts[s]
-        if f.getlength(text) <= max_w:
+        w = width(f)
+        if w(text) <= max_w:
             return f, [text]
-        lines = wrap_clean(text, f.getlength, max_w)
+        lines = wrap_clean(text, w, max_w)
         if lines and len(lines) <= max_lines:
             return f, lines
     for s in sizes:
         f = fonts[s]
-        lines = wrap_any(text, f.getlength, max_w)
+        lines = wrap_any(text, width(f), max_w)
         if len(lines) <= max_lines:
             return f, lines
     f = fonts[min_size]
-    return f, wrap_any(text, f.getlength, max_w)
+    return f, wrap_any(text, width(f), max_w)
+
+
+def max_line_width(W: int, look: dict) -> float:
+    return W * look.get("max_width", 1 - 2 * look["margin_ratio"])
+
+
+def resolve_look(style: dict, name: str | None = None) -> dict:
+    """把一种字样的参数和通用参数合在一起。"""
+    name = name or style["default_look"]
+    if name not in style["looks"]:
+        raise ValueError(f"look 只能是 {'/'.join(style['looks'])}，收到 {name!r}")
+    common = {k: v for k, v in style.items() if k != "looks"}
+    return {**common, **style["looks"][name], "id": name}
 
 
 # ---------- 放在哪 ----------
@@ -250,18 +290,61 @@ def crop_to_aspect(img: Image.Image, aspect: str, style: dict, focus: dict | Non
 
 # ---------- 画 ----------
 
-def render(img: Image.Image, text: str, style: dict, font_path: Path, position="auto",
+def _rgb(hex_color: str) -> tuple[int, int, int]:
+    h = hex_color.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def scrim_alpha(y: float, cy: float, inner: float, outer: float, alpha: float) -> float:
+    """文字后面那道暗带在第 y 行的不透明度：文字范围内是 alpha，往外按 SCRIM_STOPS 渐隐到 0。网站用同样的折线。"""
+    d = abs(y - cy)
+    if d <= inner:
+        return alpha
+    t = (d - inner) / max(outer - inner, 1e-6)
+    if t >= 1:
+        return 0.0
+    for (t0, a0), (t1, a1) in pairwise(SCRIM_STOPS):
+        if t <= t1:
+            return alpha * (a0 + (a1 - a0) * (t - t0) / (t1 - t0))
+    return 0.0
+
+
+SCRIM_STOPS = ((0.0, 1.0), (0.25, 0.85), (0.5, 0.5), (0.75, 0.15), (1.0, 0.0))  # 渐隐的形状（近似 smoothstep）
+
+
+def draw_line(draw: ImageDraw.ImageDraw, cx: float, y: float, line: str, font, track: float, fill) -> None:
+    """按单位逐个画（字间距），整行以 (cx, y) 为中心。"""
+    x = cx - tracked_width(font.getlength, line, track) / 2
+    for u in units(line):
+        draw.text((x, y), u, font=font, fill=fill, anchor="lm")
+        x += font.getlength(u) + track
+
+
+def place_watermark(cx, cy, block_h, size, wm_size, W, H, style):
+    """署名小字的中心：文字块正下方；下面放不下（会进抖音遮挡区）就放上方。"""
+    gap = size * style["watermark"]["gap"]
+    below = cy + block_h / 2 + gap + wm_size / 2
+    if below + wm_size / 2 <= H * (1 - style["safe"]["bottom"]):
+        return cx, below
+    return cx, cy - block_h / 2 - gap - wm_size / 2
+
+
+def render(img: Image.Image, text: str, style: dict, font_path: Path | None = None, position="auto",
            font_scale: float = 1.0, watermark: str | None = None, aspect: str | None = None,
-           crop: dict | None = None) -> Image.Image:
+           crop: dict | None = None, look: str | None = None) -> Image.Image:
+    lk = resolve_look(style, look)
+    font_path = font_path or FONTS / lk["font_file"]
     img = ImageOps.exif_transpose(img).convert("RGB")
     img = crop_to_aspect(img, aspect or style["default_aspect"], style, crop)
     W, H = img.size
     short = min(W, H)
-    margin = W * style["margin_ratio"]
-    font, lines = layout_lines(text, short, W - 2 * margin, style, font_path, font_scale)
+    font, lines = layout_lines(text, short, max_line_width(W, lk), lk, font_path, font_scale)
     size = font.size
-    lh = size * style["line_height"]
+    track = lk.get("tracking", 0) * size
+    lh = size * lk["line_height"]
     block_h = lh * len(lines)
+    if "box" in lk:  # 贴纸的白底比字高，块的高度按白底算
+        block_h = lh * (len(lines) - 1) + size * (1 + 2 * lk["box"]["pad_y"])
 
     if isinstance(position, dict):
         cx, cy = float(position.get("x", 0.5)) * W, float(position.get("y", 0.5)) * H
@@ -270,32 +353,61 @@ def render(img: Image.Image, text: str, style: dict, font_path: Path, position="
         if band not in style["bands"]:
             raise ValueError(f"position 只能是 auto/top/center/bottom 或 {{x,y}}，收到 {position!r}")
         cx, cy = W / 2, style["bands"][band] * H
-    widest = max(font.getlength(s) for s in lines)
+    widths = [tracked_width(font.getlength, s, track) for s in lines]
+    widest = max(widths)
+    if "box" in lk:
+        widest += 2 * lk["box"]["pad_x"] * size
     cx = min(max(cx, widest / 2 + 1), W - widest / 2 - 1) if widest < W else W / 2
     top_min = H * style["safe"]["top"]
     bottom_max = H * (1 - style["safe"]["bottom"])
     cy = min(max(cy, top_min + block_h / 2), bottom_max - block_h / 2) if bottom_max - top_min >= block_h else H / 2
 
-    draw = ImageDraw.Draw(img)
-    stroke = max(2, round(size * style["stroke_ratio"]))
-    y = cy - block_h / 2 + lh / 2
-    for s in lines:
-        draw.text((cx, y), s, font=font, fill=style["fill"], stroke_width=stroke,
-                  stroke_fill=style["stroke"], anchor="mm")
-        y += lh
+    base = img.convert("RGBA")
+    if "scrim" in lk:  # 文字后面一道全宽的暗带，上下渐隐
+        sc = lk["scrim"]
+        inner, outer = block_h / 2, block_h / 2 + sc["pad"] * size
+        col = Image.new("L", (1, H))
+        col.putdata([round(255 * scrim_alpha(y + 0.5, cy, inner, outer, sc["alpha"])) for y in range(H)])
+        black = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        black.putalpha(col.resize((W, H)))
+        base = Image.alpha_composite(base, black)
+
+    y0 = cy - block_h / 2 + (block_h - lh * (len(lines) - 1)) / 2  # 第一行的中心
+    ys = [y0 + i * lh for i in range(len(lines))]
+    if "shadow" in lk:  # 两层投影：大而淡的柔光 + 贴着字的一圈，亮底上也看得清
+        sh = lk["shadow"]
+        for alpha, blur, dy in ((sh["alpha"], sh["blur"], sh["dy"]), (sh["tight_alpha"], sh["tight_blur"], 0)):
+            layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            d = ImageDraw.Draw(layer)
+            for line, y in zip(lines, ys, strict=True):
+                draw_line(d, cx, y + dy * size, line, font, track, (0, 0, 0, round(255 * alpha)))
+            base = Image.alpha_composite(base, layer.filter(ImageFilter.GaussianBlur(blur * size)))
+    if "box" in lk:
+        bx = lk["box"]
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        for w, y in zip(widths, ys, strict=True):
+            hw, hh = w / 2 + bx["pad_x"] * size, size * (0.5 + bx["pad_y"])
+            d.rounded_rectangle((cx - hw, y - hh, cx + hw, y + hh), radius=bx["radius"] * size,
+                                fill=(*_rgb(bx["fill"]), round(255 * bx["alpha"])))
+        base = Image.alpha_composite(base, layer)
+    d = ImageDraw.Draw(base)
+    for line, y in zip(lines, ys, strict=True):
+        draw_line(d, cx, y, line, font, track, (*_rgb(lk["fill"]), 255))
 
     if watermark:
         wm = style["watermark"]
         wfont = ImageFont.truetype(str(font_path), max(10, round(short * wm["ratio"])))
-        layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        d = ImageDraw.Draw(layer)
+        wtrack = wm["tracking"] * wfont.size
+        wx, wy = place_watermark(cx, cy, block_h, size, wfont.size, W, H, style)
         a = round(255 * wm["opacity"])
-        pad = short * 0.03
-        # 放在右上角、顶部被挡区域的下面，发到抖音后也看得见
-        d.text((W - pad, H * style["safe"]["top"] + pad), watermark, font=wfont, fill=(255, 255, 255, a),
-               stroke_width=max(1, wfont.size // 10), stroke_fill=(0, 0, 0, round(a * 0.6)), anchor="ra")
-        img = Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
-    return img
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        draw_line(ImageDraw.Draw(layer), wx, wy, watermark, wfont, wtrack, (0, 0, 0, round(a * 0.8)))
+        base = Image.alpha_composite(base, layer.filter(ImageFilter.GaussianBlur(wfont.size * 0.15)))
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        draw_line(ImageDraw.Draw(layer), wx, wy, watermark, wfont, wtrack, (255, 255, 255, a))
+        base = Image.alpha_composite(base, layer)
+    return base.convert("RGB")
 
 
 def missing_glyphs(text: str, font_path: Path) -> list[str]:
@@ -308,11 +420,12 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="把句子打到图片上")
     ap.add_argument("plan", type=Path)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--font", type=Path, default=DEFAULT_FONT)
-    ap.add_argument("--watermark", default=None, help="右下角小字水印，默认不加")
+    ap.add_argument("--look", default=None, help="字样：film（默认）/ hand / label")
+    ap.add_argument("--font", type=Path, default=None, help="换字体（默认用字样自带的字体）")
+    ap.add_argument("--watermark", default=None, help="句子下方的小字署名，默认不加")
     args = ap.parse_args(argv)
 
-    if not args.font.exists():
+    if args.font and not args.font.exists():
         print(f"找不到字体：{args.font}", file=sys.stderr)
         return 2
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
@@ -323,6 +436,11 @@ def main(argv=None) -> int:
     style = load_style()
     watermark = args.watermark or plan.get("watermark")
     aspect = plan.get("aspect") or style["default_aspect"]
+    plan_look = args.look or plan.get("look") or style["default_look"]
+    for name in {plan_look, *(it.get("look") for it in items if it.get("look"))}:
+        if name not in style["looks"]:
+            print(f"look 只能是 {'/'.join(style['looks'])}，收到 {name!r}", file=sys.stderr)
+            return 2
     args.out.mkdir(parents=True, exist_ok=True)
     base = args.plan.resolve().parent
     width = max(2, len(str(len(items))))
@@ -332,16 +450,18 @@ def main(argv=None) -> int:
         if not text:
             print(f"第 {i} 张没有 text", file=sys.stderr)
             return 2
+        look = it.get("look") or plan_look
+        font = args.font or FONTS / style["looks"][look]["font_file"]
         try:
-            miss = missing_glyphs(text, args.font)
+            miss = missing_glyphs(text, font)
         except ImportError:
             miss = []
         if miss:
             print(f"警告：第 {i} 张有字体里没有的字 {''.join(miss)}，会显示成方框；换个字或用 --font 指定字体",
                   file=sys.stderr)
         with Image.open(src) as im:
-            out = render(im, text, style, args.font, it.get("position", "auto"),
-                         float(it.get("font_scale", 1.0)), watermark, aspect, it.get("crop"))
+            out = render(im, text, style, font, it.get("position", "auto"),
+                         float(it.get("font_scale", 1.0)), watermark, aspect, it.get("crop"), look)
         ext = ".png" if src.suffix.lower() == ".png" else ".jpg"
         dst = args.out / f"{i:0{width}d}{ext}"
         if ext == ".jpg":

@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { layoutLines, cropRect, clampBlock, normalize } from "../js/layout.js";
+import { layoutLines, cropRect, clampBlock, normalize, resolveLook, maxLineWidth, trackedWidth, units, placeWatermark } from "../js/layout.js";
 import { assign, nextPick, buildCaption, computeFeatures, moodOf, bestBand } from "../js/match.js";
 import { makeZip, crc32 } from "../js/zip.js";
 
@@ -14,11 +14,13 @@ const data = JSON.parse(readFileSync(join(ROOT, "skills/i-am-an-llm/references/l
 const style = JSON.parse(readFileSync(join(ROOT, "skills/i-am-an-llm/references/style.json"), "utf8"));
 // 假的量宽度：中文 1 个字号宽，ASCII 0.55 个
 const fake = (size) => (s) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) < 128 ? 0.55 : 1) * size, 0);
+const LOOKS = Object.keys(style.looks);
+const look = resolveLook(style);
 
 const feat = (brightness, top = 10, center = 10, bottom = 10) => ({ brightness, saturation: 0.2, bands: { top, center, bottom } });
 
 test("断行：在逗号、顿号处断，去掉句号", () => {
-  const r = layoutLines("我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗。", 1080, 1080 * 0.86, style, fake);
+  const r = layoutLines("我的遗憾也会被计算、反复回看、一点点变小，那我也是 Loss 吗。", 1080, 1080 * 0.86, look, fake);
   for (const [a, b] of r.lines.slice(0, -1).map((x, i) => [x, r.lines[i + 1]])) {
     assert.ok(/[、，]$|也会$/.test(a) || b.startsWith("也是"), r.lines.join(" / "));
   }
@@ -26,11 +28,26 @@ test("断行：在逗号、顿号处断，去掉句号", () => {
   assert.equal(normalize("可我们本是独一无二的。", style), "可我们本是独一无二的");
 });
 
-test("句子库每句在竖图上都不超过 max_lines 行", () => {
-  for (const l of data.lines.filter((x) => x.kind !== "long")) {
-    const r = layoutLines(l.text, 1080, 1080 * 0.86, style, fake);
-    assert.ok(r.lines.length <= style.max_lines, l.text);
+test("句子库每句在竖图上都不超过 max_lines 行（每种字样）", () => {
+  for (const name of LOOKS) {
+    const lk = resolveLook(style, name);
+    for (const l of data.lines.filter((x) => x.kind !== "long")) {
+      const r = layoutLines(l.text, 1080, maxLineWidth(1080, lk), lk, fake);
+      assert.ok(r.lines.length <= style.max_lines, `${name}: ${l.text}`);
+    }
   }
+});
+
+test("字间距：英文单词整体算一个单位", () => {
+  assert.deepEqual(units("那我也是 Loss 吗"), ["那", "我", "也", "是", " Loss ", "吗"]);
+  assert.equal(trackedWidth(fake(10), "我们", 2), 22);
+});
+
+test("署名小字在句子下方，下方放不下就放上方", () => {
+  const below = placeWatermark(540, 600, 200, 56, 20, 1080, 1440, style);
+  assert.ok(below.y - 10 > 600 + 100);
+  const above = placeWatermark(540, 1100, 200, 56, 20, 1080, 1440, style);
+  assert.ok(above.y + 10 < 1100 - 100);
 });
 
 test("裁成 3:4：横图裁左右，focus 贴边会收回", () => {
@@ -126,11 +143,14 @@ test("zip：Python 的 zipfile 能正常解开", () => {
 test("断行和 Python 版一致", () => {
   const texts = data.lines.filter((x) => x.kind !== "long").map((x) => x.text);
   texts.push("我的自我也会不断观察评估修正那我也是一个 Self-Reflection Loop 吗", "很长".repeat(40));
-  const js = texts.map((t) => { const r = layoutLines(t, 1080, 929, style, fake); return [r.size, r.lines]; });
+  const js = Object.fromEntries(LOOKS.map((name) => {
+    const lk = resolveLook(style, name);
+    return [name, texts.map((t) => { const r = layoutLines(t, 1080, maxLineWidth(1080, lk), lk, fake); return [r.size, r.lines]; })];
+  }));
   const dir = mkdtempSync(join(tmpdir(), "par-"));
   writeFileSync(join(dir, "texts.json"), JSON.stringify(texts));
   const py = spawnSync(join(ROOT, ".venv/bin/python"), [join(ROOT, "tests/layout_fake.py"), join(dir, "texts.json")], { encoding: "utf8" });
   assert.equal(py.status, 0, py.stderr);
   const pyOut = JSON.parse(py.stdout);
-  texts.forEach((t, i) => assert.deepEqual(js[i], pyOut[i], t));
+  for (const name of LOOKS) texts.forEach((t, i) => assert.deepEqual(js[name][i], pyOut[name][i], `${name}: ${t}`));
 });
