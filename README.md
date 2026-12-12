@@ -2,7 +2,7 @@
 
 > 我的记忆也会储存、遗忘、召回，那我也是上下文吗
 
-给一组照片逐张配上「我的 X 也会 A、B、C，那我也是 Y 吗」这样的句子：把人生翻译成大模型的概念，打到图上，输出抖音竖图（3:4），再附一段发帖文案。
+给一组照片逐张配上「我的 X 也会 A、B、C，那我也是 Y 吗」这样的句子：把人生翻译成大模型的概念，打到图上，输出抖音竖图（3:4），再附一段发帖文案。实况照片也能用，存出来是带字的短视频。
 
 **两种用法：**
 
@@ -38,7 +38,7 @@ npx skills add wuhaowellha-creator/i-am-an-llm
 
 它会按 [`SKILL.md`](skills/i-am-an-llm/SKILL.md) 的步骤：看图 → 从句子库挑句子 → 用脚本打字 → 检查成品 → 写发帖文案。打字用的是确定性的脚本，不会让生图模型改你的照片（那样字会变形）。
 
-需要 Python 3 和 Pillow：`pip install pillow`。
+需要 Python 3 和 Pillow：`pip install pillow`。处理实况照片还要 ffmpeg。
 
 ## 只用打字脚本
 
@@ -60,6 +60,7 @@ python3 skills/i-am-an-llm/scripts/overlay_text.py plan.json --out out/
 ```
 
 - `look`：字样。`film` 电影（默认，宋体白字、柔和投影、淡暗带）／`hand` 手写（楷体白字）／`label` 贴纸（每行白底黑字）。也可以用 `--look` 指定
+- 实况照片也能用：plan 里的 `image` 写视频（iPhone 实况照片在相册里「分享 → 存储为视频」得到的 .mov/.mp4）或安卓「动态照片」JPG（里面藏着一段 MP4），这一张就输出 `NN.mp4`：竖屏、每一帧都打上同一句、无声、最长 10 秒。需要装 [ffmpeg](https://ffmpeg.org)。plan 顶层写 `"live": false` 则只出静态图。
 - `aspect`：`3:4`（默认，抖音竖图 1080×1440）／`9:16`（全屏 1080×1920）／`original`（不裁）
 - `crop`：裁成竖图时保留哪一块，默认正中间
 - `position`：整组的字放在同一个位置。默认 `auto`：按整组照片留白最多的一段（上／中／下）统一放；也可以在顶层写 `top`／`center`／`bottom`，或给单张写 `{"x": 0.5, "y": 0.3}` 单独调整

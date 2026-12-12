@@ -1,5 +1,6 @@
 import itertools
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -288,3 +289,48 @@ def test_fonts_cover_library():
         cmap = TTFont(str(f)).getBestCmap()
         missing = sorted({c for c in text if not c.isspace() and ord(c) >= 0x20 and ord(c) not in cmap})
         assert not missing, f"{f.name} 缺字：{''.join(missing)}"
+
+
+FIXTURES = ROOT / "web/tests/fixtures"
+
+
+def test_motion_photo_offset():
+    """安卓动态照片：找到 JPG 后面那段 MP4 的开头；普通照片返回 None。"""
+    data = (FIXTURES / "motion.jpg").read_bytes()
+    off = ot.motion_photo_offset(data)
+    assert off is not None and data[off + 4:off + 8] == b"ftyp"
+    for p in (ROOT / "examples/photos").glob("*.jpg"):
+        assert ot.motion_photo_offset(p.read_bytes()) is None, p.name
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="没有 ffmpeg")
+def test_live_items_become_video(tmp_path):
+    """实况：视频和动态照片输出竖屏 MP4，普通照片照旧输出 JPG；live:false 时都出静态图。"""
+    for f in ("live.mp4", "motion.jpg"):
+        shutil.copy(FIXTURES / f, tmp_path / f)
+    shutil.copy(ROOT / "examples/photos/01.jpg", tmp_path / "p.jpg")
+    text = "我的记忆也会储存、遗忘、召回，那我也是上下文吗"
+    plan = {"items": [{"image": f, "text": text} for f in ("live.mp4", "motion.jpg", "p.jpg")]}
+    (tmp_path / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "o")],
+                       check=False, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["01.mp4", "02.mp4", "03.jpg"]
+    for name in ("01.mp4", "02.mp4"):
+        info = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,duration",
+                               "-of", "csv=p=0", str(tmp_path / "o" / name)],
+                              check=True, capture_output=True, text=True).stdout
+        codec, w, h, dur = info.strip().split(",")
+        assert (codec, w, h) == ("h264", "1080", "1440") and 1.5 < float(dur) <= 2.1, info
+    # 中间一帧上有白字（句子打上去了）
+    frame = tmp_path / "f.png"
+    subprocess.run(["ffmpeg", "-v", "error", "-ss", "1", "-i", str(tmp_path / "o/01.mp4"), "-frames:v", "1",
+                    str(frame)], check=True)
+    g = Image.open(frame).convert("RGB")
+    assert any(min(g.getpixel((x, y))) > 235 for y in range(300, 1150, 3) for x in range(200, 880, 3))
+    plan["live"] = False
+    (tmp_path / "plan.json").write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPT), str(tmp_path / "plan.json"), "--out", str(tmp_path / "s")],
+                       check=False, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert sorted(p.name for p in (tmp_path / "s").iterdir()) == ["01.jpg", "02.jpg", "03.jpg"]
