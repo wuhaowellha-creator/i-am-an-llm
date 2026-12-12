@@ -217,37 +217,6 @@ print(names); print(sorted({jpeg_size(z.read(n)) for n in names if n.endswith('.
   await evaluate("document.querySelector('#aspects button[data-aspect=\"3:4\"]').click()");
   await sleep(300);
 
-  // 实况照片：一段视频（iPhone 实况照片存成的视频）+ 一张安卓动态照片 + 两张普通照片
-  const FX = join(ROOT, "web/tests/fixtures");
-  await send("DOM.setFileInputFiles", { nodeId, files: [photos[0], photos[1], join(FX, "live.mp4"), join(FX, "motion.jpg")] });
-  await waitFor("window.__iamllm.state.cards.length === 4 && window.__iamllm.state.images.filter(i => i.video).length === 2", "实况卡片", 30000);
-  check(await evaluate("document.querySelectorAll('#cards .live').length === 2"), "视频和动态照片都认成实况，卡片上标了「实况」");
-  const liveBands = await evaluate("window.__iamllm.state.cards.map(c => c.band)");
-  check(new Set(liveBands).size === 1, "实况和普通照片混在一起，字也在同一个位置");
-  const moving = await evaluate(`(async () => { const c = window.__iamllm.state.cards.find(c => c.img.name === 'live.mp4').canvas;
-    const px = () => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    const a = px(); await new Promise(r => setTimeout(r, 800)); const b = px();
-    let d = 0; for (let i = 0; i < a.length; i += 40) d += Math.abs(a[i] - b[i]); return d; })()`);
-  check(moving > 0, "实况预览在动");
-  await shot("08-实况.png", false);
-  const rec = await evaluate(`(async () => { const s = window.__iamllm.state;
-    const out = [];
-    for (const name of ['live.mp4', 'motion.jpg', '01.jpg']) {
-      const f = await window.__iamllm.renderFile(s.cards.findIndex(c => c.img.name === name));
-      if (!f.type.startsWith('video/')) { out.push({ name: f.name, type: f.type }); continue; }
-      const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(f);
-      await new Promise((r, j) => { v.onloadedmetadata = r; v.onerror = () => j(new Error('播不了')); });
-      let dur = v.duration;
-      if (!isFinite(dur)) { v.currentTime = 1e6; await new Promise(r => { v.ontimeupdate = r; }); dur = v.duration; }
-      out.push({ name: f.name, type: f.type, w: v.videoWidth, h: v.videoHeight, dur: +dur.toFixed(2) });
-    }
-    return out; })()`);
-  console.log("   ", JSON.stringify(rec));
-  check(rec[0].type.startsWith("video/") && rec[0].w === 1080 && rec[0].h === 1440 && rec[0].dur > 1.5 && rec[0].dur < 3,
-    `视频导出成 1080x1440 的短视频（${rec[0].name}，${rec[0].dur} 秒）`);
-  check(rec[1].type.startsWith("video/") && rec[1].w === 1080, `动态照片导出成视频（${rec[1].name}）`);
-  check(rec[2].type === "image/jpeg" && rec[2].name.endsWith(".jpg"), "普通照片照旧是 JPG");
-
   // 手机尺寸
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(500);

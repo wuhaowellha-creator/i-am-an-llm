@@ -26,10 +26,7 @@ aspect: 3:4（默认，抖音竖图 1080x1440）/ 9:16（1080x1920）/ original�
 crop: 裁成竖图时保留哪一块，x/y 是保留区域中心在原图上的位置（0~1），默认正中间
 字不会放进顶部 12%、底部 20%（抖音界面会挡住）。--watermark 的小字署名放在句子正下方
 每张也可以单独写 "look"
-实况照片：image 可以是视频（.mov/.mp4，iPhone 实况照片导出的视频）或安卓「动态照片」JPG（里面藏着一段 MP4），
-          这一张会输出 NN.mp4（竖屏、每帧都打上同一句、无声、最长 10 秒）。需要装 ffmpeg。
-          plan 顶层写 "live": false 则动态照片也只出静态图。
-图片路径相对于 plan.json 所在目录。只依赖 Pillow（实况照片另需 ffmpeg）。
+图片路径相对于 plan.json 所在目录。只依赖 Pillow。
 """
 
 from __future__ import annotations
@@ -38,7 +35,6 @@ import argparse
 import json
 import re
 import sys
-import tempfile
 from pathlib import Path
 
 from itertools import pairwise
@@ -290,15 +286,15 @@ def group_band(imgs: list[Image.Image], style: dict) -> str:
 
 # ---------- 裁成竖图 ----------
 
-def crop_box(W: int, H: int, aspect: str, style: dict, focus: dict | None = None):
-    """按比例裁出最大的一块（以 focus 为中心，贴边时自动收回）。返回 ((x0, y0, x1, y1), (目标宽, 目标高))；
-    original 返回 (None, None)。"""
+def crop_to_aspect(img: Image.Image, aspect: str, style: dict, focus: dict | None = None) -> Image.Image:
+    """按比例裁出最大的一块（以 focus 为中心，贴边时自动收回），再缩放到目标尺寸。"""
     if aspect not in style["aspects"]:
         raise ValueError(f"aspect 只能是 {'/'.join(style['aspects'])}，收到 {aspect!r}")
     target = style["aspects"][aspect]
     if not target:
-        return None, None
+        return img
     tw, th = target
+    W, H = img.size
     fx = float((focus or {}).get("x", 0.5))
     fy = float((focus or {}).get("y", 0.5))
     if tw / th < W / H:  # 原图更宽：裁左右
@@ -307,13 +303,7 @@ def crop_box(W: int, H: int, aspect: str, style: dict, focus: dict | None = None
         cw, ch = W, round(W * th / tw)
     x0 = min(max(round(fx * W - cw / 2), 0), W - cw)
     y0 = min(max(round(fy * H - ch / 2), 0), H - ch)
-    return (x0, y0, x0 + cw, y0 + ch), (tw, th)
-
-
-def crop_to_aspect(img: Image.Image, aspect: str, style: dict, focus: dict | None = None) -> Image.Image:
-    """按比例裁出最大的一块，再缩放到目标尺寸。"""
-    box, size = crop_box(*img.size, aspect, style, focus)
-    return img if box is None else img.crop(box).resize(size, Image.LANCZOS)
+    return img.crop((x0, y0, x0 + cw, y0 + ch)).resize((tw, th), Image.LANCZOS)
 
 
 # ---------- 画 ----------
@@ -359,8 +349,7 @@ def place_watermark(cx, cy, block_h, size, wm_size, W, H, style):
 
 def render(img: Image.Image, text: str, style: dict, font_path: Path | None = None, position="auto",
            font_scale: float = 1.0, watermark: str | None = None, aspect: str | None = None,
-           crop: dict | None = None, look: str | None = None, layer_only: bool = False) -> Image.Image:
-    """layer_only=True 时只返回透明底上的字（暗带、投影、字、署名，RGBA），给实况视频逐帧叠加用。"""
+           crop: dict | None = None, look: str | None = None) -> Image.Image:
     lk = resolve_look(style, look)
     font_path = font_path or FONTS / lk["font_file"]
     img = ImageOps.exif_transpose(img).convert("RGB")
@@ -391,7 +380,7 @@ def render(img: Image.Image, text: str, style: dict, font_path: Path | None = No
     bottom_max = H * (1 - style["safe"]["bottom"])
     cy = min(max(cy, top_min + block_h / 2), bottom_max - block_h / 2) if bottom_max - top_min >= block_h else H / 2
 
-    base = Image.new("RGBA", (W, H), (0, 0, 0, 0)) if layer_only else img.convert("RGBA")
+    base = img.convert("RGBA")
     if "scrim" in lk:  # 文字后面一道全宽的暗带，上下渐隐
         sc = lk["scrim"]
         inner, outer = block_h / 2, block_h / 2 + sc["pad"] * size
@@ -436,92 +425,7 @@ def render(img: Image.Image, text: str, style: dict, font_path: Path | None = No
         layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         draw_line(ImageDraw.Draw(layer), wx, wy, watermark, wfont, wtrack, (255, 255, 255, a))
         base = Image.alpha_composite(base, layer)
-    return base if layer_only else base.convert("RGB")
-
-
-# ---------- 实况照片 / 短视频 ----------
-
-VIDEO_EXT = {".mov", ".mp4", ".m4v", ".webm"}
-MAX_SECONDS = 10  # 实况照片一般 3 秒左右；长视频只取前 10 秒
-
-
-def motion_photo_offset(data: bytes) -> int | None:
-    """安卓「动态照片」是一张 JPG 后面接一段 MP4。找到 MP4 开头（ftyp 盒子）就返回它的位置，没有返回 None。"""
-    i = data.find(b"\xff\xd9")  # JPG 结束标记之后才可能是视频
-    while i != -1:
-        j = data.find(b"ftyp", i)
-        if j < 4:
-            return None
-        size = int.from_bytes(data[j - 4:j], "big")
-        if 8 <= size <= 64 and data[j + 4:j + 8].isascii():
-            return j - 4
-        i = j + 4
-    return None
-
-
-def video_source(path: Path, tmp: Path) -> Path | None:
-    """这一项有没有动态的部分：视频文件本身；动态照片里藏着的 MP4（取出来放到 tmp）；都没有返回 None。"""
-    if path.suffix.lower() in VIDEO_EXT:
-        return path
-    if path.suffix.lower() in {".jpg", ".jpeg"}:
-        data = path.read_bytes()
-        off = motion_photo_offset(data)
-        if off is not None:
-            out = tmp / (path.stem + ".mp4")
-            out.write_bytes(data[off:])
-            return out
-    return None
-
-
-def _ffmpeg() -> str:
-    import shutil
-    exe = shutil.which("ffmpeg")
-    if not exe:
-        raise RuntimeError("处理实况照片、视频需要 ffmpeg（https://ffmpeg.org），装好后重试")
-    return exe
-
-
-def video_still(video: Path) -> Image.Image:
-    """取视频中间的一帧（实况照片的主图大约在中间），用来算留白、配句。ffmpeg 会按拍摄方向自动转正。"""
-    import io
-    import subprocess
-    ff = _ffmpeg()
-    probe = subprocess.run([ff, "-i", str(video)], capture_output=True, text=True, check=False).stderr
-    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", probe)
-    dur = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else 0
-    t = min(dur, MAX_SECONDS) / 2
-    r = subprocess.run([ff, "-v", "error", "-ss", f"{t:.2f}", "-i", str(video), "-frames:v", "1",
-                        "-f", "image2pipe", "-c:v", "png", "-"], capture_output=True, check=False)
-    if r.returncode or not r.stdout:
-        raise RuntimeError(f"读不出视频 {video.name}：{r.stderr.decode(errors='ignore').strip()[-200:]}")
-    return Image.open(io.BytesIO(r.stdout)).convert("RGB")
-
-
-def render_video(video: Path, dst: Path, text: str, style: dict, font_path: Path | None = None, position="auto",
-                 font_scale: float = 1.0, watermark: str | None = None, aspect: str | None = None,
-                 crop: dict | None = None, look: str | None = None) -> None:
-    """实况照片 / 短视频：裁成竖屏，每一帧打上同一句话，存成 MP4（H.264，无声，最长 MAX_SECONDS 秒）。"""
-    import subprocess
-    import tempfile
-    aspect = aspect or style["default_aspect"]
-    still = video_still(video)
-    W, H = still.size
-    box, size = crop_box(W, H, aspect, style, crop)
-    if box is None:  # 原图比例：宽高取偶数（H.264 要求）
-        box, size = (0, 0, W - W % 2, H - H % 2), (W - W % 2, H - H % 2)
-    layer = render(still, text, style, font_path, position, font_scale, watermark, aspect, crop, look, layer_only=True)
-    with tempfile.TemporaryDirectory() as tmp:
-        png = Path(tmp) / "layer.png"
-        layer.resize(size).save(png)
-        x0, y0, x1, y1 = box
-        vf = (f"[0:v]crop={x1 - x0}:{y1 - y0}:{x0}:{y0},scale={size[0]}:{size[1]}:flags=lanczos,setsar=1[b];"
-              f"[b][1:v]overlay=0:0,format=yuv420p")
-        r = subprocess.run([_ffmpeg(), "-v", "error", "-y", "-i", str(video), "-i", str(png),
-                            "-filter_complex", vf, "-t", str(MAX_SECONDS), "-an", "-c:v", "libx264",
-                            "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", str(dst)],
-                           capture_output=True, text=True, check=False)
-    if r.returncode:
-        raise RuntimeError(f"视频生成失败 {video.name}：{r.stderr.strip()[-300:]}")
+    return base.convert("RGB")
 
 
 def missing_glyphs(text: str, font_path: Path) -> list[str]:
@@ -557,36 +461,18 @@ def main(argv=None) -> int:
             return 2
     args.out.mkdir(parents=True, exist_ok=True)
     base = args.plan.resolve().parent
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            return _run(plan, items, args, style, watermark, aspect, plan_look, base, Path(tmp))
-    except RuntimeError as e:
-        print(e, file=sys.stderr)
-        return 2
-
-
-def _still(src: Path, video: Path | None = None) -> Image.Image:
-    """配句、算留白用的那一帧（也是 live:false 时的静态图）：视频取中间一帧，照片（包括动态照片）用照片本身。"""
-    if src.suffix.lower() in VIDEO_EXT:
-        return video_still(src)
-    with Image.open(src) as im:
-        return ImageOps.exif_transpose(im).convert("RGB")
-
-
-def _run(plan, items, args, style, watermark, aspect, plan_look, base: Path, tmp: Path) -> int:
-    live = plan.get("live", True)  # false：动态照片、视频也只出静态图
-    srcs = [(base / it["image"]).resolve() for it in items]
-    videos = [video_source(s, tmp) if live else None for s in srcs]
     # 位置整组统一：plan 没写 position（或写 auto）时，按整组照片留白最多的一段放；单张写了 position 的按单张的
     position = plan.get("position", "auto")
     if position in (None, "auto"):
-        crops = [crop_to_aspect(_still(s, v), aspect, style, it.get("crop"))
-                 for s, v, it in zip(srcs, videos, items, strict=True)]
+        crops = []
+        for it in items:
+            with Image.open((base / it["image"]).resolve()) as im:
+                crops.append(crop_to_aspect(ImageOps.exif_transpose(im).convert("RGB"), aspect, style, it.get("crop")))
         position = group_band(crops, style)
         del crops
     width = max(2, len(str(len(items))))
     for i, it in enumerate(items, 1):
-        src, video = srcs[i - 1], videos[i - 1]
+        src = (base / it["image"]).resolve()
         text = str(it.get("text", "")).strip()
         if not text:
             print(f"第 {i} 张没有 text", file=sys.stderr)
@@ -600,14 +486,9 @@ def _run(plan, items, args, style, watermark, aspect, plan_look, base: Path, tmp
         if miss:
             print(f"警告：第 {i} 张有字体里没有的字 {''.join(miss)}，会显示成方框；换个字或用 --font 指定字体",
                   file=sys.stderr)
-        opts = (text, style, font, it.get("position", position), float(it.get("font_scale", 1.0)), watermark,
-                aspect, it.get("crop"), look)
-        if video is not None:  # 实况照片 / 视频：出 MP4
-            dst = args.out / f"{i:0{width}d}.mp4"
-            render_video(video, dst, *opts)
-            print(dst)
-            continue
-        out = render(_still(src), *opts)
+        with Image.open(src) as im:
+            out = render(im, text, style, font, it.get("position", position),
+                         float(it.get("font_scale", 1.0)), watermark, aspect, it.get("crop"), look)
         ext = ".png" if src.suffix.lower() == ".png" else ".jpg"
         dst = args.out / f"{i:0{width}d}{ext}"
         if ext == ".jpg":

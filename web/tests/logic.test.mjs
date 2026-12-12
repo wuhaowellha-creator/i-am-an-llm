@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { layoutLines, cropRect, clampBlock, normalize, resolveLook, maxLineWidth, trackedWidth, units, placeWatermark } from "../js/layout.js";
-import { motionPhotoOffset } from "../js/live.js";
 import { assign, nextPick, buildCaption, computeFeatures, moodOf, bestBand, groupBand } from "../js/match.js";
 import { makeZip, crc32 } from "../js/zip.js";
 
@@ -161,15 +160,4 @@ test("断行和 Python 版一致", () => {
   assert.equal(py.status, 0, py.stderr);
   const pyOut = JSON.parse(py.stdout);
   for (const name of LOOKS) texts.forEach((t, i) => assert.deepEqual(js[name][i], pyOut[name][i], `${name}: ${t}`));
-});
-
-test("安卓动态照片：找到 JPG 后面那段 MP4 的开头，普通照片没有", () => {
-  const motion = new Uint8Array(readFileSync(new URL("./fixtures/motion.jpg", import.meta.url)));
-  const off = motionPhotoOffset(motion);
-  assert.ok(off > 0);
-  assert.equal(new TextDecoder().decode(motion.subarray(off + 4, off + 8)), "ftyp");
-  for (const n of ["01", "04", "07"]) {
-    const photo = new Uint8Array(readFileSync(new URL(`../../examples/photos/${n}.jpg`, import.meta.url)));
-    assert.equal(motionPhotoOffset(photo), -1);
-  }
 });

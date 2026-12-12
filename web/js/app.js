@@ -2,7 +2,6 @@
 // 照片读进浏览器 → 按亮度和留白配句子 → 用 canvas 打字 → 本地保存。
 import { layoutLines, cropRect, clampBlock, normalize, resolveLook, maxLineWidth, trackedWidth, units, SCRIM_STOPS, placeWatermark } from "./layout.js";
 import { assign, nextPick, buildCaption, computeFeatures, groupBand } from "./match.js";
-import { MAX_SECONDS, isVideoFile, videoBlobOf, openVideo, closeVideo, seek, recordMime, recordCanvas } from "./live.js";
 import { makeZip } from "./zip.js";
 
 const MAX_SIDE = 2400; // 成品图（原图比例时）长边最多这么大
@@ -22,7 +21,7 @@ const state = {
   watermark: true,
   salt: 0,
   captionSalt: 0,
-  images: [], // { name, src: canvas, w, h, features, video?（实况照片 / 视频）, videoBlob? }
+  images: [], // { name, src: canvas, w, h, features }
   cards: [], // 展示顺序：{ img, item, text, pos, scale, crop }
   items: [],
   editing: -1,
@@ -179,33 +178,8 @@ function featuresOf(src, aspect) {
   return computeFeatures(gray, w, h, state.style, rgba);
 }
 
-/** 读一个文件：照片；视频（实况照片导出的）取中间一帧当封面；安卓动态照片用照片本身，再把里面的视频取出来 */
-async function readMedia(f) {
-  let blob = null;
-  try { blob = await videoBlobOf(f); } catch { blob = null; }
-  if (isVideoFile(f)) {
-    let v;
-    try { v = await openVideo(blob); } catch { throw new Error(f.name); }
-    await seek(v, Math.min(v.duration || 0, MAX_SECONDS) / 2);
-    const side = Math.max(v.videoWidth, v.videoHeight);
-    const k = Math.min(1, PREVIEW_SIDE / side), kFull = Math.min(1, MAX_SIDE / side);
-    const c = document.createElement("canvas");
-    c.width = Math.round(v.videoWidth * k);
-    c.height = Math.round(v.videoHeight * k);
-    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    const even = (n) => Math.max(2, n - (n % 2)); // 视频编码要求宽高是偶数
-    return { name: f.name, file: f, src: c, fullW: even(Math.round(v.videoWidth * kFull)), fullH: even(Math.round(v.videoHeight * kFull)), video: v, videoBlob: blob };
-  }
-  const r = await readImage(f, PREVIEW_SIDE);
-  const im = { name: f.name, file: f, src: r.canvas, fullW: r.fullW, fullH: r.fullH };
-  if (blob) {
-    try { im.video = await openVideo(blob); im.videoBlob = blob; } catch { /* 动态部分播不了就当普通照片 */ }
-  }
-  return im;
-}
-
 async function loadFiles(files, demo = false) {
-  files = files.filter((f) => f.type.startsWith("image/") || isVideoFile(f));
+  files = files.filter((f) => f.type.startsWith("image/"));
   if (!files.length) return;
   if (!demo) state.loading = true;
   if (files.length > MAX_FILES) {
@@ -217,17 +191,16 @@ async function loadFiles(files, demo = false) {
   const images = [];
   for (const f of files) {
     try {
-      images.push(await readMedia(f));
+      const r = await readImage(f, PREVIEW_SIDE);
+      images.push({ name: f.name, file: f, src: r.canvas, fullW: r.fullW, fullH: r.fullH });
     } catch {
-      setStatus(isVideoFile(f) ? `这段视频浏览器播不了：${f.name}（可以在相册里重新导出，或换一个浏览器）`
-        : `有一张读不出来：${f.name}（可以换成 JPG 或 PNG）`, true);
+      setStatus(`有一张读不出来：${f.name}（可以换成 JPG 或 PNG）`, true);
     }
   }
   if (!images.length) return;
-  if (demo && state.loading) { images.forEach((im) => im.video && closeVideo(im.video)); return; } // 用户自己的照片先到了，示例不要盖掉它
+  if (demo && state.loading) return; // 用户自己的照片先到了，示例不要盖掉它
   state.loading = false;
   await loadFont();
-  state.images.forEach((im) => im.video && closeVideo(im.video));
   state.images = images;
   state.demo = demo;
   state.salt = 0;
@@ -258,7 +231,6 @@ function rematch() {
   }));
   renderCards();
   updateCaption();
-  for (const im of state.images) if (im.video) { im.video.loop = true; im.video.play().catch(() => {}); } // 省电模式下不让自动播，就停在封面那一帧
 }
 
 function updateCaption() {
@@ -303,8 +275,7 @@ function computeLayout(card, src = card.img.src) {
   if (card.pos) { cx = card.pos.x * W; cy = card.pos.y * H; }
   else { cx = W / 2; cy = st.bands[card.band] * H; }
   ({ cx, cy } = clampBlock(cx, cy, widest, blockH, W, H, st));
-  const video = card.img.video;
-  return { src, r, W, H, short, size, lines, widths, track, lh, blockH, widest, cx, cy, lk, font, measure, video };
+  return { src, r, W, H, short, size, lines, widths, track, lh, blockH, widest, cx, cy, lk, font, measure };
 }
 
 /** 按单位逐个画（字间距），整行以 (cx, y) 为中心 */
@@ -345,61 +316,14 @@ const rgba = (hex, a) => {
 };
 
 /** 画到 canvas 上。canvas 的尺寸决定缩放：成品图用 W×H，预览用更小的尺寸。效果和 overlay_text.py 的 render 一样 */
-/** 画底图：实况照片画视频当前这一帧（裁剪区域按封面和视频的尺寸比例换算），其余画照片 */
-function drawBase(ctx, canvas, L, v = L.video) {
+function draw(canvas, card, L = computeLayout(card)) {
+  const st = state.style, lk = L.lk;
+  const ctx = canvas.getContext("2d");
+  const k = canvas.width / L.W;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingQuality = "high";
-  if (v && v.readyState >= 2 && v.videoWidth) {
-    const sx = v.videoWidth / L.src.width, sy = v.videoHeight / L.src.height;
-    ctx.drawImage(v, L.r.x * sx, L.r.y * sy, L.r.w * sx, L.r.h * sy, 0, 0, canvas.width, canvas.height);
-  } else {
-    ctx.drawImage(L.src, L.r.x, L.r.y, L.r.w, L.r.h, 0, 0, canvas.width, canvas.height);
-  }
-}
-
-// 实况照片的卡片：字先画在一张透明的图层上，视频每出一帧就「底图 + 字」重画一次
-const liveCanvases = new Set();
-function paintLive(canvas) {
-  const ctx = canvas.getContext("2d");
-  drawBase(ctx, canvas, canvas._L);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(canvas._layer, 0, 0);
-  canvas._t = canvas._L.video.currentTime;
-}
-function liveLoop() {
-  for (const c of liveCanvases) {
-    if (!c.isConnected) { liveCanvases.delete(c); continue; }
-    if (c._L.video.currentTime !== c._t) paintLive(c);
-  }
-  requestAnimationFrame(liveLoop);
-}
-requestAnimationFrame(liveLoop);
-
-function draw(canvas, card, L = computeLayout(card)) {
-  const k = canvas.width / L.W;
-  if (L.video) {
-    const layer = canvas._layer || (canvas._layer = document.createElement("canvas"));
-    layer.width = canvas.width;
-    layer.height = canvas.height;
-    const lctx = layer.getContext("2d");
-    lctx.setTransform(k, 0, 0, k, 0, 0);
-    drawText(lctx, L, k);
-    canvas._L = L;
-    liveCanvases.add(canvas);
-    paintLive(canvas);
-    return L;
-  }
-  liveCanvases.delete(canvas);
-  const ctx = canvas.getContext("2d");
-  drawBase(ctx, canvas, L);
+  ctx.drawImage(L.src, L.r.x, L.r.y, L.r.w, L.r.h, 0, 0, canvas.width, canvas.height);
   ctx.setTransform(k, 0, 0, k, 0, 0);
-  drawText(ctx, L, k);
-  return L;
-}
-
-/** 字和它周围的一切：暗带、投影、白底、字、署名。ctx 已经按成品尺寸缩放好 */
-function drawText(ctx, L, k) {
-  const st = state.style, lk = L.lk;
 
   if (lk.scrim) { // 文字后面一道全宽的暗带，上下渐隐
     const inner = L.blockH / 2, outer = inner + lk.scrim.pad * L.size;
@@ -449,6 +373,7 @@ function drawText(ctx, L, k) {
     ctx.fillStyle = `rgba(255,255,255,${wm.opacity})`;
     drawLine(ctx, p.x, p.y, wm.text, wmM, wtrack);
   }
+  return L;
 }
 
 function sizeCanvas(canvas, L, maxW) {
@@ -478,12 +403,6 @@ function renderCards() {
       tag.className = "tag";
       tag.textContent = "收尾";
       shot.append(tag);
-    }
-    if (card.img.video) {
-      const live = document.createElement("span");
-      live.className = "live";
-      live.textContent = "实况";
-      shot.append(live);
     }
     shot.addEventListener("click", () => openEditor(i));
     const bar = document.createElement("div");
@@ -630,68 +549,19 @@ function drawEditor() {
 
 /** 保存时从原文件重新读一张大图，画完就释放 */
 async function renderFull(card) {
-  // 视频没有大图可读，用封面那一帧；动态照片用照片本身
-  const big = isVideoFile(card.img.file) ? null : await readImage(card.img.file, MAX_SIDE);
-  const L = computeLayout(card, big ? big.canvas : card.img.src);
-  L.video = null; // 静态图
+  const big = await readImage(card.img.file, MAX_SIDE);
+  const L = computeLayout(card, big.canvas);
   const c = document.createElement("canvas");
   c.width = L.W;
   c.height = L.H;
   draw(c, card, L);
   const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.92));
-  if (big) big.canvas.width = big.canvas.height = 0;
+  big.canvas.width = big.canvas.height = 0;
   c.width = c.height = 0;
   return blob;
 }
 
-/** 实况照片：从头播一遍视频，每帧打上字，录成视频（另开一个视频元素，不影响页面上的预览） */
-async function renderLive(card) {
-  const mime = recordMime();
-  if (!mime) return null;
-  const L = computeLayout(card);
-  const k = Math.min(1, 1920 / Math.max(L.W, L.H)); // 原图比例时太大的视频手机录不动
-  const even = (n) => Math.max(2, Math.round(n) - (Math.round(n) % 2));
-  const c = document.createElement("canvas");
-  c.width = even(L.W * k);
-  c.height = even(L.H * k);
-  const layer = document.createElement("canvas");
-  layer.width = c.width;
-  layer.height = c.height;
-  const lctx = layer.getContext("2d");
-  const kk = c.width / L.W;
-  lctx.setTransform(kk, 0, 0, kk, 0, 0);
-  drawText(lctx, L, kk);
-  const v = await openVideo(card.img.videoBlob, false);
-  const ctx = c.getContext("2d");
-  try {
-    return await recordCanvas(c, v, (frame) => {
-      drawBase(ctx, c, L, frame);
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(layer, 0, 0);
-    }, mime);
-  } finally {
-    closeVideo(v);
-    c.width = c.height = layer.width = layer.height = 0;
-  }
-}
-
-/** 第 i 张的成品文件：实况照片是视频（MP4，浏览器不支持就是 WebM），其余是 JPG */
-async function renderFile(i) {
-  const card = state.cards[i];
-  if (card.img.video) {
-    try {
-      const blob = await renderLive(card);
-      if (blob?.size) {
-        const ext = blob.type.includes("mp4") ? "mp4" : "webm";
-        return new File([blob], fileName(i, ext), { type: blob.type.split(";")[0] });
-      }
-    } catch { /* 录不了就退回静态图 */ }
-    setStatus("这个浏览器录不了视频，实况照片先存成了静态图（手机上用 Safari 或 Chrome 试试）", true);
-  }
-  return new File([await renderFull(card)], fileName(i), { type: "image/jpeg" });
-}
-
-const fileName = (i, ext = "jpg") => `${String(i + 1).padStart(2, "0")}.${ext}`;
+const fileName = (i) => `${String(i + 1).padStart(2, "0")}.jpg`;
 
 function downloadBlob(blob, name) {
   const a = document.createElement("a");
@@ -704,28 +574,24 @@ function downloadBlob(blob, name) {
 }
 
 async function saveOne(i) {
-  let file;
-  await withBusy($("editSave"), state.cards[i].img.video ? "正在录视频…" : "正在生成…", async () => { file = await renderFile(i); });
+  const blob = await renderFull(state.cards[i]);
+  const file = new File([blob], fileName(i), { type: "image/jpeg" });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
   }
-  downloadBlob(file, file.name);
+  downloadBlob(blob, fileName(i));
 }
 
 async function withBusy(button, label, fn) {
   const old = button.textContent;
   button.disabled = true;
   button.textContent = label;
-  try { await fn(); } finally { button.disabled = false; button.textContent = old; }
+  try { await fn(); } finally { button.disabled = false; if (button.textContent === label) button.textContent = old; }
 }
 
-async function renderAllFiles(button) {
+async function renderAllFiles() {
   const files = [];
-  const n = state.cards.length;
-  for (let i = 0; i < n; i++) {
-    if (button && state.cards[i].img.video) button.textContent = `正在录第 ${i + 1}/${n} 张（实况）…`;
-    files.push(await renderFile(i));
-  }
+  for (let i = 0; i < state.cards.length; i++) files.push(new File([await renderFull(state.cards[i])], fileName(i), { type: "image/jpeg" }));
   return files;
 }
 
@@ -749,7 +615,7 @@ async function saveAll() {
     return;
   }
   let files;
-  await withBusy(btn, "正在生成…", async () => { files = await renderAllFiles(btn); });
+  await withBusy(btn, "正在生成…", async () => { files = await renderAllFiles(); });
   if (navigator.canShare?.({ files })) {
     state.ready = files;
     btn.textContent = "生成好了，点这里存到相册";
@@ -762,7 +628,7 @@ async function saveAll() {
 async function downloadZip() {
   copyText($("captionText").value);
   await withBusy($("zipAll"), "正在打包…", async () => {
-    const files = await renderAllFiles($("zipAll"));
+    const files = await renderAllFiles();
     await zipAndDownload(files);
     showDone(files.length);
   });
@@ -799,6 +665,6 @@ function flash(button, msg) {
 }
 
 // 给测试用：不经过界面直接取当前状态
-window.__iamllm = { state, normalize, renderFull, renderFile };
+window.__iamllm = { state, normalize, renderFull };
 
 init().catch((e) => setStatus(`页面没加载好：${e.message}，请刷新重试`, true));
