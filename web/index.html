@@ -62,6 +62,15 @@
         <button type="button" role="radio" data-aspect="original">原图比例</button>
       </div>
     </div>
+    <div class="field">
+      <span class="label">文字位置 · 整组一起改</span>
+      <div class="chips" id="places" role="radiogroup" aria-label="文字位置">
+        <button type="button" role="radio" data-place="auto">自动</button>
+        <button type="button" role="radio" data-place="top">上</button>
+        <button type="button" role="radio" data-place="center">中</button>
+        <button type="button" role="radio" data-place="bottom">下</button>
+      </div>
+    </div>
     <div class="field inline">
       <button type="button" id="reshuffle">整组重新配</button>
       <label class="toggle"><input type="checkbox" id="watermark" checked> 句子下加网址小字</label>
@@ -71,7 +80,7 @@
   <section class="stage" id="result" aria-label="配好的图">
     <div class="stage-head">
       <p class="stage-title"><span class="rec" aria-hidden="true"></span><b id="stageTitle">示例照片</b><span id="stageCount"></span></p>
-      <p class="stage-hint">点图片可以改字、拖动文字和画面 · 发抖音时按编号顺序上传</p>
+      <p class="stage-hint">点图片可以改字、拖动文字和画面 · 按 ‹ › 或拖动卡片调整顺序 · 发抖音时按编号顺序上传</p>
     </div>
     <ol class="cards" id="cards"><li class="loading">正在载入示例…</li></ol>
     <div class="savebar">
@@ -136,7 +145,7 @@
         <button type="button" id="editSmaller" aria-label="字小一点">A−</button>
         <button type="button" id="editBigger" aria-label="字大一点">A+</button>
       </div>
-      <span class="label">位置</span>
+      <span class="label">这张的位置</span>
       <div class="row chips" id="editPos">
         <button type="button" data-pos="top">上</button>
         <button type="button" data-pos="center">中</button>

@@ -112,6 +112,14 @@ test("配句：20 张图、句子少的主题也能配满，且不重复", () =>
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test("用户排过顺序：不重排，收尾句给最后一张", () => {
+  const fs = [feat(0.95, 1, 1, 1), feat(0.2), feat(0.5), feat(0.3)];
+  const a = assign(fs, "general", data, 0, true);
+  assert.deepEqual(a.items.map((x) => x.index), [0, 1, 2, 3]);
+  assert.deepEqual(a.items.map((x) => x.closing), [false, false, false, true]);
+  assert.equal(assign(fs, "general", data).items.at(-1).index, 0); // 不排顺序时收尾句给最开阔的那张
+});
+
 test("1～2 张图不放收尾句", () => {
   assert.ok(!assign([feat(0.5), feat(0.9)], "general", data).items.some((x) => x.closing));
 });

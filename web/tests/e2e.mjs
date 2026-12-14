@@ -141,6 +141,39 @@ try {
   check(r916.every((r) => Math.abs(r - 9 / 16) < 0.01), "切到 9:16 全屏");
   await evaluate("document.querySelector('#aspects button[data-aspect=\"3:4\"]').click()");
   await sleep(300);
+  // 文字位置：整组一起改
+  await evaluate("window.__iamllm.state.cards[1].pos = { x: 0.5, y: 0.3 }");
+  await evaluate("document.querySelector('#places button[data-place=top]').click()");
+  await sleep(300);
+  const placed = await evaluate("window.__iamllm.state.cards.map(c => c.band + '|' + (c.pos ? 'moved' : ''))");
+  check(placed.every((b) => b === "top|"), "文字位置一键改到上面，整组一起变");
+  await evaluate("document.querySelector('#reshuffle').click()");
+  await sleep(300);
+  check(await evaluate("window.__iamllm.state.cards.every(c => c.band === 'top')"), "整组重新配后位置不变");
+  await evaluate("document.querySelector('#places button[data-place=auto]').click()");
+  await sleep(200);
+  // 调顺序：按钮和拖动
+  const names = () => evaluate("window.__iamllm.state.cards.map(c => c.img.name + '|' + c.text)");
+  const n0 = await names();
+  await evaluate("document.querySelectorAll('#cards li')[0].querySelector('.next').click()");
+  await sleep(200);
+  const n1 = await names();
+  check(n1[0] === n0[1] && n1[1] === n0[0] && n1.slice(2).join() === n0.slice(2).join(), "按 › 把第 1 张挪到第 2 张，句子跟着走");
+  check(await evaluate("document.querySelectorAll('#cards li')[0].querySelector('.prev').disabled"), "第 1 张的 ‹ 不能点");
+  await evaluate(`(() => { const li = document.querySelectorAll('#cards li'); const dt = new DataTransfer();
+    li[0].dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+    li[2].dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    li[2].dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); })()`);
+  await sleep(200);
+  const n2 = await names();
+  check(n2[2] === n1[0] && n2[0] === n1[1], "拖动卡片能换位置");
+  const order = n2.map((x) => x.split("|")[0]);
+  await evaluate("document.querySelector('#themes button[data-theme=work]').click()");
+  await sleep(400);
+  const kept = await evaluate("window.__iamllm.state.cards.map(c => [c.img.name, c.item.closing])");
+  check(kept.map((x) => x[0]).join() === order.join() && kept.at(-1)[1] && kept.filter((x) => x[1]).length === 1, "调过的顺序换主题后保留，收尾句在最后一张");
+  await evaluate("document.querySelector('#themes button[data-theme=love]').click()");
+  await sleep(300);
   // 换字样：三种都能画出来、画出来不一样
   const looks = [];
   for (const lk of ["hand", "label", "film"]) {

@@ -19,6 +19,8 @@ const state = {
   look: "film",
   demo: false, // 现在显示的是不是示例照片
   watermark: true,
+  place: "auto", // 整组的文字位置：auto 按留白自动选，或 top / center / bottom
+  ordered: false, // 用户手动调过顺序：之后重新配句也按这个顺序
   salt: 0,
   captionSalt: 0,
   images: [], // { name, src: canvas, w, h, features }
@@ -76,6 +78,15 @@ async function init() {
     await loadFont();
     drawAll();
   });
+  $("places").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-place]");
+    if (!b) return;
+    state.place = b.dataset.place;
+    syncChips();
+    // 整组一起改：拖过文字的也放回这一段
+    for (const card of state.cards) { card.pos = null; card.band = groupPlace(); }
+    drawAll();
+  });
   syncChips();
 
   const file = $("file");
@@ -86,7 +97,11 @@ async function init() {
   });
   // 照片拖到左边的按钮或者右边的放映间都行
   for (const zone of [$("drop"), $("result")]) {
-    zone.addEventListener("dragover", (e) => { e.preventDefault(); $("result").classList.add("over"); });
+    zone.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer.types.includes("Files")) return; // 拖的是卡片（调顺序），不是照片
+      e.preventDefault();
+      $("result").classList.add("over");
+    });
     zone.addEventListener("dragleave", () => $("result").classList.remove("over"));
     zone.addEventListener("drop", (e) => {
       e.preventDefault();
@@ -133,6 +148,7 @@ function syncChips() {
   document.querySelectorAll("#themes button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.theme === state.theme)));
   document.querySelectorAll("#aspects button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.aspect === state.aspect)));
   document.querySelectorAll("#looks button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.look === state.look)));
+  document.querySelectorAll("#places button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.place === state.place)));
 }
 
 function setStatus(msg, error = false) {
@@ -205,6 +221,9 @@ async function loadFiles(files, demo = false) {
   state.demo = demo;
   state.salt = 0;
   state.captionSalt = 0;
+  state.place = "auto"; // 新的一组照片：位置重新自动选，顺序按上传的
+  state.ordered = false;
+  syncChips();
   rematch();
   $("stageTitle").textContent = demo ? "示例照片" : "你的照片";
   $("stageCount").textContent = `${images.length} 张`;
@@ -217,7 +236,7 @@ async function loadFiles(files, demo = false) {
 
 function rematch() {
   for (const im of state.images) im.features = featuresOf(im.src, state.aspect);
-  const res = assign(state.images.map((im) => im.features), state.theme, state.data, state.salt);
+  const res = assign(state.images.map((im) => im.features), state.theme, state.data, state.salt, state.ordered);
   state.band = groupBand(state.images.map((im) => im.features), state.style); // 整组字的位置统一
   state.items = res.items;
   state.cards = res.items.map((item) => ({
@@ -225,10 +244,24 @@ function rematch() {
     item,
     text: item.candidates[item.pick].text,
     pos: null,
-    band: state.band,
+    band: groupPlace(),
     scale: 1,
     crop: { x: 0.5, y: 0.5 },
   }));
+  renderCards();
+  updateCaption();
+}
+
+/** 整组的文字位置：用户选了上中下就用选的，否则用自动算出来的那段 */
+const groupPlace = () => (state.place === "auto" ? state.band : state.place);
+
+/** 调顺序：照片连同它的句子一起挪 */
+function moveCard(from, to) {
+  if (to < 0 || to >= state.cards.length || to === from) return;
+  for (const arr of [state.cards, state.items]) arr.splice(to, 0, ...arr.splice(from, 1));
+  state.images = state.cards.map((c) => c.img);
+  state.cards.forEach((c, i) => { c.item.index = i; });
+  state.ordered = true;
   renderCards();
   updateCaption();
 }
@@ -407,6 +440,20 @@ function renderCards() {
     shot.addEventListener("click", () => openEditor(i));
     const bar = document.createElement("div");
     bar.className = "bar2";
+    const mover = (label, aria, cls, to) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `move ${cls}`;
+      b.textContent = label;
+      b.setAttribute("aria-label", aria);
+      b.disabled = to < 0 || to >= state.cards.length;
+      b.addEventListener("click", () => {
+        moveCard(i, to);
+        const again = $("cards").children[to]?.querySelector(`.${cls}`);
+        (again && !again.disabled ? again : $("cards").children[to]?.querySelector(".shot"))?.focus();
+      });
+      return b;
+    };
     const next = document.createElement("button");
     next.type = "button";
     next.textContent = "换一句";
@@ -415,8 +462,28 @@ function renderCards() {
     edit.type = "button";
     edit.textContent = "编辑";
     edit.addEventListener("click", () => openEditor(i));
-    bar.append(next, edit);
+    bar.append(mover("‹", `第 ${i + 1} 张往前挪`, "prev", i - 1), next, edit, mover("›", `第 ${i + 1} 张往后挪`, "next", i + 1));
     li.append(shot, bar);
+    // 电脑上可以直接拖动卡片换位置
+    li.draggable = true;
+    li.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/x-card", String(i));
+      e.dataTransfer.effectAllowed = "move";
+      li.classList.add("lifting");
+    });
+    li.addEventListener("dragend", () => li.classList.remove("lifting"));
+    li.addEventListener("dragover", (e) => {
+      if (!e.dataTransfer.types.includes("text/x-card")) return;
+      e.preventDefault();
+      li.classList.add("target");
+    });
+    li.addEventListener("dragleave", () => li.classList.remove("target"));
+    li.addEventListener("drop", (e) => {
+      if (!e.dataTransfer.types.includes("text/x-card")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      moveCard(Number(e.dataTransfer.getData("text/x-card")), i);
+    });
     list.append(li);
     card.canvas = canvas;
     drawCard(i);
@@ -479,7 +546,7 @@ function setupEditor() {
     if (!b) return;
     const card = state.cards[state.editing];
     card.pos = null;
-    card.band = b.dataset.pos === "auto" ? state.band : b.dataset.pos;
+    card.band = b.dataset.pos === "auto" ? groupPlace() : b.dataset.pos;
     drawEditor();
     drawCard(state.editing);
   });

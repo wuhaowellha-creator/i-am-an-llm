@@ -116,14 +116,17 @@ export function closingCandidates(theme, lines, rand) {
  * 给一组图配句子。features: 每张图的特征（按上传顺序）。
  * 返回 { order: 展示顺序（原下标），items: [{ index, mood, band, candidates, pick, closing }] }
  * 收尾句放在最开阔的那张，并把它排到最后（3 张及以上时）。
+ * keepOrder：用户已经手动排过顺序，按传进来的顺序展示，收尾句给最后一张。
  */
-export function assign(features, theme, data, salt = 0) {
+export function assign(features, theme, data, salt = 0, keepOrder = false) {
   const lines = data.lines;
   const seed = hashString(theme + "|" + salt + "|" + features.map((f) => [f.brightness, f.bands.top, f.bands.center, f.bands.bottom].map((v) => v.toFixed(3)).join(",")).join(";"));
   const rand = rng(seed);
   const n = features.length;
   let closingIdx = -1;
-  if (n >= 3) {
+  if (n >= 3 && keepOrder) {
+    closingIdx = n - 1; // 用户自己排过顺序：不动顺序，收尾句放最后一张
+  } else if (n >= 3) {
     closingIdx = 0;
     features.forEach((f, i) => { if (openness(f) > openness(features[closingIdx])) closingIdx = i; });
   }
